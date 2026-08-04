@@ -5,9 +5,20 @@ from pathlib import Path
 
 from order_book import ORDER_BOOK
 
-REPO_LABEL = {}
-for order in ORDER_BOOK:
-    REPO_LABEL[order.order_id] = Path(order.repo_path).name
+REPO_LABEL = {order.order_id: Path(order.repo_path).name for order in ORDER_BOOK}
+
+ARM_ORDER = ["control", "codenib", "eager", "compact", "filter", "espresso"]
+
+ARM_LABEL = {
+    "control": "control (grep + read_file)",
+    "filter": "control (grep + read_file)",
+    "codenib": "codenib mcp (tool swap)",
+    "espresso": "codenib mcp (tool swap)",
+    "eager": "eager (paper arm)",
+    "compact": "eager + compact (paper arm)",
+}
+
+CANONICAL = {"filter": "control", "espresso": "codenib"}
 
 
 def collect(paths: list[Path]) -> list[dict]:
@@ -17,6 +28,7 @@ def collect(paths: list[Path]) -> list[dict]:
         if not path.is_file():
             continue
         for row in json.loads(path.read_text(encoding="utf-8")):
+            row["menu"] = CANONICAL.get(row["menu"], row["menu"])
             key = (row["order_id"], row["menu"])
             if key in seen:
                 continue
@@ -26,84 +38,52 @@ def collect(paths: list[Path]) -> list[dict]:
 
 
 def render(rows: list[dict]) -> str:
+    present = [a for a in ARM_ORDER if any(r["menu"] == a for r in rows)]
     paired: dict[str, dict[str, dict]] = {}
     for row in rows:
         paired.setdefault(row["order_id"], {})[row["menu"]] = row
 
-    order_sequence = [o.order_id for o in ORDER_BOOK if o.order_id in paired]
+    sequence = [o.order_id for o in ORDER_BOOK if o.order_id in paired]
 
-    lines = [
-        "| task | repo | control tokens | control found | codenib tokens | codenib found | codenib / control |",
-        "|------|------|---------------:|:-------------:|---------------:|:-------------:|------------------:|",
-    ]
-    citation_counts = {"filter": [], "espresso": []}
-    for row in rows:
-        citation_counts[row["menu"]].append(len(row["cited_paths"]))
-    ratios = []
-    for order_id in order_sequence:
+    lines = ["| task | repo | " + " | ".join(present) + " |"]
+    lines.append("|---|---|" + "---|" * len(present))
+    for order_id in sequence:
         arms = paired[order_id]
-        control = arms.get("filter")
-        treatment = arms.get("espresso")
-        control_tokens = control["input_tokens"] if control else None
-        treatment_tokens = treatment["input_tokens"] if treatment else None
-        ratio_text = "-"
-        if control_tokens and treatment_tokens:
-            ratio = 100.0 * treatment_tokens / control_tokens
-            ratios.append(ratio)
-            ratio_text = f"{ratio:.0f}%"
-        lines.append(
-            "| `{}` | {} | {} | {} | {} | {} | {} |".format(
-                order_id,
-                REPO_LABEL.get(order_id, "?"),
-                f"{control_tokens:,}" if control_tokens else "-",
-                mark(control),
-                f"{treatment_tokens:,}" if treatment_tokens else "-",
-                mark(treatment),
-                ratio_text,
-            )
-        )
+        cells = []
+        for arm in present:
+            row = arms.get(arm)
+            if not row:
+                cells.append("-")
+                continue
+            mark = "yes" if row["found_expected_file"] else "**NO**"
+            cells.append(f"{row['input_tokens']:,} / {mark}")
+        lines.append(f"| `{order_id}` | {REPO_LABEL.get(order_id,'?')} | " + " | ".join(cells) + " |")
 
-    control_rows = [r for r in rows if r["menu"] == "filter"]
-    treatment_rows = [r for r in rows if r["menu"] == "espresso"]
     lines += ["", "### Totals", ""]
-    lines.append(
-        "| arm | runs | total input tokens | mean per task | mean turns | mean files cited | found the right file |"
-    )
-    lines.append(
-        "|-----|-----:|-------------------:|--------------:|-----------:|-----------------:|---------------------:|"
-    )
-    for label, key, group in (
-        ("control (grep + read_file)", "filter", control_rows),
-        ("codenib mcp", "espresso", treatment_rows),
-    ):
-        if not group:
-            continue
+    lines.append("| arm | runs | total tokens | mean/task | mean turns | found | median vs control |")
+    lines.append("|---|---:|---:|---:|---:|---:|---:|")
+    for arm in present:
+        group = [r for r in rows if r["menu"] == arm]
         total = sum(r["input_tokens"] for r in group)
+        ratios = [
+            100.0 * a[arm]["input_tokens"] / a["control"]["input_tokens"]
+            for a in paired.values()
+            if arm in a and "control" in a and a["control"]["input_tokens"]
+        ]
+        ratio_text = "—" if arm == "control" or not ratios else f"{statistics.median(ratios):.0f}%"
         lines.append(
-            "| {} | {} | {:,} | {:,} | {:.1f} | {:.1f} | {}/{} |".format(
-                label,
+            "| {} | {} | {:,} | {:,} | {:.1f} | {}/{} | {} |".format(
+                ARM_LABEL.get(arm, arm),
                 len(group),
                 total,
                 round(total / len(group)),
                 statistics.mean(r["turns"] for r in group),
-                statistics.mean(citation_counts[key]) if citation_counts[key] else 0.0,
                 sum(1 for r in group if r["found_expected_file"]),
                 len(group),
+                ratio_text,
             )
         )
-    if ratios:
-        lines += [
-            "",
-            f"Median paired ratio: **{statistics.median(ratios):.0f}%** of control tokens "
-            f"(paper's selected arms: 13-50% of grep/read).",
-        ]
     return "\n".join(lines)
-
-
-def mark(row) -> str:
-    if row is None:
-        return "-"
-    return "yes" if row["found_expected_file"] else "**no**"
 
 
 def main() -> None:

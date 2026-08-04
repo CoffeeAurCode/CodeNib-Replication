@@ -83,7 +83,7 @@ class EspressoMenu(Menu):
             for card in self.tool_cards
         ]
 
-    def serve(self, tool_name: str, arguments: dict) -> str:
+    def serve_blocks(self, tool_name: str, arguments: dict) -> list[str]:
         future = self._submit(self.session.call_tool(tool_name, arguments))
         result = future.result(timeout=300)
         pieces: list[str] = []
@@ -91,6 +91,10 @@ class EspressoMenu(Menu):
             text = getattr(block, "text", None)
             if text:
                 pieces.append(text)
+        return pieces
+
+    def serve(self, tool_name: str, arguments: dict) -> str:
+        pieces = self.serve_blocks(tool_name, arguments)
         observation = "\n".join(pieces) if pieces else "(empty result)"
         if len(observation) > MAX_OBSERVATION_CHARACTERS:
             observation = (

@@ -83,12 +83,14 @@ class Receipt:
     answer: str = ""
     wall_clock_seconds: float = 0.0
     stopped_because: str = ""
+    compacted_at_turn: int = 0
     pulls: list[Pull] = field(default_factory=list)
 
     def as_row(self) -> dict:
         return {
             "order_id": self.order_id,
             "menu": self.menu_name,
+            "compacted_at_turn": self.compacted_at_turn,
             "model": self.model,
             "input_tokens": self.input_tokens,
             "output_tokens": self.output_tokens,
@@ -126,11 +128,17 @@ class Barista:
         menu: Menu,
         transcript_dir: Path | None = None,
         pour_rate: PourRate | None = None,
+        style: str = "plain",
+        candidates: str = "",
+        arm_name: str = "",
     ):
         self.roast = roast
         self.menu = menu
         self.transcript_dir = transcript_dir
         self.pour_rate = pour_rate or PourRate()
+        self.style = style
+        self.candidates = candidates
+        self.arm_name = arm_name or menu.name
 
     def _pour_shot(self, messages: list[dict]) -> dict:
         body = {
@@ -178,13 +186,20 @@ class Barista:
     def serve(self, order: Order) -> Receipt:
         receipt = Receipt(
             order_id=order.order_id,
-            menu_name=self.menu.name,
+            menu_name=self.arm_name,
             model=self.roast.model,
         )
+        opening = order.question
+        if self.style in ("eager", "compact") and self.candidates:
+            opening = f"{order.question}\n\n{self.candidates}"
         messages = [
             {"role": "system", "content": ANSWER_INSTRUCTIONS},
-            {"role": "user", "content": order.question},
+            {"role": "user", "content": opening},
         ]
+        read_paths: list[str] = []
+        latest_read = ""
+        latest_assistant = ""
+        already_compacted = False
         started = time.time()
         try:
             self.menu.open_for(order)
@@ -223,6 +238,10 @@ class Barista:
                     receipt.stopped_because = "answered"
                     break
 
+                if assistant.get("content"):
+                    latest_assistant = assistant["content"]
+
+                batch_had_successful_read = False
                 for call in calls:
                     receipt.tool_calls += 1
                     name = call["function"]["name"]
@@ -234,6 +253,12 @@ class Barista:
                         observation = self.menu.serve(name, arguments)
                     except Exception as error:
                         observation = f"tool error: {error}"
+                    if name == "read_file" and is_successful_read(observation):
+                        batch_had_successful_read = True
+                        latest_read = observation
+                        path = str(arguments.get("path", "")).replace("\\", "/")
+                        if path and path not in read_paths:
+                            read_paths.append(path)
                     messages.append(
                         {
                             "role": "tool",
@@ -241,6 +266,23 @@ class Barista:
                             "content": observation,
                         }
                     )
+
+                if (
+                    self.style == "compact"
+                    and batch_had_successful_read
+                    and not already_compacted
+                ):
+                    already_compacted = True
+                    receipt.compacted_at_turn = turn
+                    messages = [
+                        {"role": "system", "content": ANSWER_INSTRUCTIONS},
+                        {
+                            "role": "user",
+                            "content": direction_seed(
+                                order.question, read_paths, latest_read, latest_assistant
+                            ),
+                        },
+                    ]
             else:
                 receipt.stopped_because = "turn_cap"
         except Exception:
@@ -256,7 +298,7 @@ class Barista:
         )
         if self.transcript_dir:
             self.transcript_dir.mkdir(parents=True, exist_ok=True)
-            target = self.transcript_dir / f"{order.order_id}__{self.menu.name}.json"
+            target = self.transcript_dir / f"{order.order_id}__{self.arm_name}.json"
             target.write_text(
                 json.dumps(
                     {"receipt": receipt.as_row(), "messages": messages},
@@ -265,6 +307,37 @@ class Barista:
                 encoding="utf-8",
             )
         return receipt
+
+
+DIRECTION_CUE_CHARACTERS = 600
+
+READ_FAILURE_PREFIXES = (
+    "path outside repository",
+    "cannot read",
+    "tool error",
+    "unknown tool",
+)
+
+
+def is_successful_read(observation: str) -> bool:
+    lowered = observation.strip().lower()
+    if not lowered:
+        return False
+    if lowered.startswith(READ_FAILURE_PREFIXES):
+        return False
+    return "has only" not in lowered.split("\n")[0]
+
+
+def direction_seed(
+    question: str, read_paths: list[str], latest_read: str, latest_assistant: str
+) -> str:
+    parts = [question, "", "Files already read: " + (", ".join(read_paths) or "none"), ""]
+    parts.append("Most recent file contents:")
+    parts.append(latest_read)
+    if latest_assistant:
+        parts.append("")
+        parts.append("Direction so far: " + latest_assistant[:DIRECTION_CUE_CHARACTERS])
+    return "\n".join(parts)
 
 
 def read_cited_paths(answer: str) -> list[str]:

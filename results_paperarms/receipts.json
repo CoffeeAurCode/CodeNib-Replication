@@ -1,0 +1,640 @@
+[
+  {
+    "order_id": "lp-phone",
+    "menu": "eager",
+    "compacted_at_turn": 0,
+    "model": "gemma-4-31b",
+    "input_tokens": 9510,
+    "output_tokens": 203,
+    "turns": 3,
+    "tool_calls": 2,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/core/phone.py",
+      "backend/app/schemas/tenant.py"
+    ],
+    "answer": "ANSWER: The conversion to E.164 is performed by the `normalize_phone_e164` function in `backend/app/core/phone.py`, which is called by Pydantic field validators in the `TenantCreate` and `TenantUpdate` schemas in `backend/app/schemas/tenant.py`. If a phone number cannot be converted (i.e., `normalize_phone_e164` returns `None`), a `ValueError` is raised with the message `'Phone must be E.164 format, e.g. +16135551234'`.\n\nFILES: backend/app/core/phone.py, backend/app/schemas/tenant.py",
+    "wall_clock_seconds": 3.11,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 2338,
+        "completion_tokens": 23,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 7499
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 2657,
+        "completion_tokens": 23,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 8494
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 4515,
+        "completion_tokens": 157,
+        "tool_names": [],
+        "prompt_characters": 14414
+      }
+    ]
+  },
+  {
+    "order_id": "lp-phone",
+    "menu": "compact",
+    "compacted_at_turn": 1,
+    "model": "gemma-4-31b",
+    "input_tokens": 3941,
+    "output_tokens": 175,
+    "turns": 3,
+    "tool_calls": 2,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/core/phone.py"
+    ],
+    "answer": "The conversion to E.164 format is performed by the `normalize_phone_e164` function in `backend/app/core/phone.py`. If a phone number cannot be converted (i.e., it does not match the E.164 regular expression after processing), the function returns `None`.\n\nANSWER: The conversion is handled by `normalize_phone_e164` in `backend/app/core/phone.py`, and any number that cannot be converted to a valid E.164 format returns `None`.\nFILES: backend/app/core/phone.py",
+    "wall_clock_seconds": 61.74,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 2338,
+        "completion_tokens": 23,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 7499
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 649,
+        "completion_tokens": 20,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 1527
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 954,
+        "completion_tokens": 132,
+        "tool_names": [],
+        "prompt_characters": 2524
+      }
+    ]
+  },
+  {
+    "order_id": "lp-city",
+    "menu": "eager",
+    "compacted_at_turn": 0,
+    "model": "gemma-4-31b",
+    "input_tokens": 8923,
+    "output_tokens": 158,
+    "turns": 2,
+    "tool_calls": 1,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/services/city_matching.py"
+    ],
+    "answer": "ANSWER: The backend matches typed or spoken cities against known cities using a hybrid approach in `backend/app/services/city_matching.py`. It uses `normalize_place` to standardize input (e.g., expanding \"St.\" to \"saint\"), checks against a set of `_CITY_ALIASES` (e.g., \"mtl\" to \"montreal\"), and calculates a similarity score using the maximum of `rapidfuzz`, `difflib.SequenceMatcher`, and a phonetic ratio based on the Metaphone algorithm (via `jellyfish`).\n\nFILES: backend/app/services/city_matching.py",
+    "wall_clock_seconds": 2.09,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 3098,
+        "completion_tokens": 25,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 10223
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 5825,
+        "completion_tokens": 133,
+        "tool_names": [],
+        "prompt_characters": 18250
+      }
+    ]
+  },
+  {
+    "order_id": "lp-city",
+    "menu": "compact",
+    "compacted_at_turn": 1,
+    "model": "gemma-4-31b",
+    "input_tokens": 6124,
+    "output_tokens": 130,
+    "turns": 2,
+    "tool_calls": 1,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/services/city_matching.py"
+    ],
+    "answer": "ANSWER: The backend matches typed or spoken cities against known cities using the `similarity` function in `backend/app/services/city_matching.py`, which employs a hybrid approach combining `rapidfuzz`, phonetic matching via `jellyfish.metaphone`, and `difflib.SequenceMatcher`. It also handles common abbreviations and aliases through the `_CITY_ALIASES` dictionary and the `normalize_place` helper function.\n\nFILES: backend/app/services/city_matching.py",
+    "wall_clock_seconds": 2.28,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 3098,
+        "completion_tokens": 25,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 10223
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 3026,
+        "completion_tokens": 105,
+        "tool_names": [],
+        "prompt_characters": 8549
+      }
+    ]
+  },
+  {
+    "order_id": "lp-dberror",
+    "menu": "eager",
+    "compacted_at_turn": 0,
+    "model": "gemma-4-31b",
+    "input_tokens": 7272,
+    "output_tokens": 110,
+    "turns": 2,
+    "tool_calls": 1,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/core/db_errors.py"
+    ],
+    "answer": "ANSWER: The translation of database constraint violations into readable sentences is implemented in the `clean_db_error` function within `backend/app/core/db_errors.py`. This function checks for specific Postgres error codes (e.g., '23505' for unique violations) and returns a corresponding user-friendly message.\n\nFILES: backend/app/core/db_errors.py",
+    "wall_clock_seconds": 58.42,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 3414,
+        "completion_tokens": 25,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 11362
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 3858,
+        "completion_tokens": 85,
+        "tool_names": [],
+        "prompt_characters": 12785
+      }
+    ]
+  },
+  {
+    "order_id": "lp-dberror",
+    "menu": "compact",
+    "compacted_at_turn": 1,
+    "model": "gemma-4-31b",
+    "input_tokens": 5469,
+    "output_tokens": 82,
+    "turns": 3,
+    "tool_calls": 2,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/core/db_errors.py"
+    ],
+    "answer": "ANSWER: The translation of raw Postgres error codes into readable sentences is implemented in the `clean_db_error` function.\n\nFILES: backend/app/core/db_errors.py",
+    "wall_clock_seconds": 7.23,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 3414,
+        "completion_tokens": 25,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 11362
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 734,
+        "completion_tokens": 17,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 1916
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 1321,
+        "completion_tokens": 40,
+        "tool_names": [],
+        "prompt_characters": 3731
+      }
+    ]
+  },
+  {
+    "order_id": "lp-sms",
+    "menu": "eager",
+    "compacted_at_turn": 0,
+    "model": "gemma-4-31b",
+    "input_tokens": 7793,
+    "output_tokens": 164,
+    "turns": 3,
+    "tool_calls": 2,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/integrations/twilio_client.py"
+    ],
+    "answer": "ANSWER: Outbound text messages are handed to the third-party provider (Twilio) in the `TwilioClient.send_sms` method within `backend/app/integrations/twilio_client.py`, specifically via the call to `self.client.messages.create`. If the provider credentials are not configured, the `TwilioClient` is initialized with `self.client = None`, and the `send_sms` method logs an error and returns `None` without attempting to send the message.\n\nFILES: backend/app/integrations/twilio_client.py",
+    "wall_clock_seconds": 55.41,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 2302,
+        "completion_tokens": 16,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 7557
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 2349,
+        "completion_tokens": 26,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 7863
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 3142,
+        "completion_tokens": 122,
+        "tool_names": [],
+        "prompt_characters": 10598
+      }
+    ]
+  },
+  {
+    "order_id": "lp-sms",
+    "menu": "compact",
+    "compacted_at_turn": 2,
+    "model": "gemma-4-31b",
+    "input_tokens": 7653,
+    "output_tokens": 174,
+    "turns": 4,
+    "tool_calls": 3,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/integrations/twilio_client.py"
+    ],
+    "answer": "ANSWER: Outbound text messages are handed to the third-party provider (Twilio) via the `self.client.messages.create` call in `TwilioClient.send_sms` within `backend/app/integrations/twilio_client.py`. If provider credentials are not configured, the `TwilioClient` is initialized with `self.client = None`, and `send_sms` logs an error and returns `None` without attempting to send the message.\n\nFILES: backend/app/integrations/twilio_client.py",
+    "wall_clock_seconds": 62.19,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 2302,
+        "completion_tokens": 16,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 7557
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 2349,
+        "completion_tokens": 26,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 7863
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 1083,
+        "completion_tokens": 17,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 3229
+      },
+      {
+        "turn": 4,
+        "prompt_tokens": 1919,
+        "completion_tokens": 115,
+        "tool_names": [],
+        "prompt_characters": 6119
+      }
+    ]
+  },
+  {
+    "order_id": "lp-decision",
+    "menu": "eager",
+    "compacted_at_turn": 0,
+    "model": "gemma-4-31b",
+    "input_tokens": 4986,
+    "output_tokens": 131,
+    "turns": 1,
+    "tool_calls": 0,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/ai/decision_engine.py"
+    ],
+    "answer": "The branching decision to either ask for more information or emit the finished complaint record is made in the `decide_next_action` function. This function calls `validate_complaint` to check if the data is complete; if `is_valid` is false, it returns an action of `\"ASK\"` with the next missing field, otherwise it returns `\"RETURN_JSON\"` with the completed complaint data.\n\nANSWER: The branching decision is made in the `decide_next_action` function within `backend/app/ai/decision_engine.py`.\nFILES: backend/app/ai/decision_engine.py",
+    "wall_clock_seconds": 2.97,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 4986,
+        "completion_tokens": 131,
+        "tool_names": [],
+        "prompt_characters": 18808
+      }
+    ]
+  },
+  {
+    "order_id": "lp-decision",
+    "menu": "compact",
+    "compacted_at_turn": 0,
+    "model": "gemma-4-31b",
+    "input_tokens": 4986,
+    "output_tokens": 131,
+    "turns": 1,
+    "tool_calls": 0,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/ai/decision_engine.py"
+    ],
+    "answer": "The branching decision to either ask for more information or emit the finished complaint record is made in the `decide_next_action` function. This function calls `validate_complaint` to check if the data is complete; if `is_valid` is false, it returns an action of `\"ASK\"` with the next missing field, otherwise it returns `\"RETURN_JSON\"` with the completed complaint data.\n\nANSWER: The branching decision is made in the `decide_next_action` function within `backend/app/ai/decision_engine.py`.\nFILES: backend/app/ai/decision_engine.py",
+    "wall_clock_seconds": 0.91,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 4986,
+        "completion_tokens": 131,
+        "tool_names": [],
+        "prompt_characters": 18808
+      }
+    ]
+  },
+  {
+    "order_id": "sr-hmac",
+    "menu": "eager",
+    "compacted_at_turn": 0,
+    "model": "gemma-4-31b",
+    "input_tokens": 5545,
+    "output_tokens": 185,
+    "turns": 2,
+    "tool_calls": 2,
+    "found_expected_file": true,
+    "cited_paths": [
+      "src/handlers/jobberWebhookHandler.ts",
+      "src/utils/hmac.ts"
+    ],
+    "answer": "ANSWER: The signature is checked in `src/handlers/jobberWebhookHandler.ts` (which calls `verifyJobberSignature` in `src/utils/hmac.ts`) by comparing the `x-jobber-hmac-sha256` (or `x-jobber-hmac-sha-256`) header against a HMAC-SHA256 hash of the request's raw body. The comparison is resistant to timing attacks because it uses `crypto.timingSafeEqual` to compare the computed and provided signature buffers.\n\nFILES: src/handlers/jobberWebhookHandler.ts, src/utils/hmac.ts",
+    "wall_clock_seconds": 57.49,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 2188,
+        "completion_tokens": 45,
+        "tool_names": [
+          "read_file",
+          "read_file"
+        ],
+        "prompt_characters": 6979
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 3357,
+        "completion_tokens": 140,
+        "tool_names": [],
+        "prompt_characters": 10783
+      }
+    ]
+  },
+  {
+    "order_id": "sr-hmac",
+    "menu": "compact",
+    "compacted_at_turn": 1,
+    "model": "gemma-4-31b",
+    "input_tokens": 4912,
+    "output_tokens": 169,
+    "turns": 3,
+    "tool_calls": 3,
+    "found_expected_file": true,
+    "cited_paths": [
+      "src/handlers/jobberWebhookHandler.ts",
+      "src/utils/hmac.ts"
+    ],
+    "answer": "ANSWER: The signature is checked in `src/utils/hmac.ts` within the `verifyJobberSignature` function, which is called by the `handleJobberWebhook` handler in `src/handlers/jobberWebhookHandler.ts`. The comparison is resistant to timing attacks because it uses `crypto.timingSafeEqual` to compare the computed HMAC and the provided signature.\n\nFILES: src/handlers/jobberWebhookHandler.ts, src/utils/hmac.ts",
+    "wall_clock_seconds": 3.71,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 2188,
+        "completion_tokens": 45,
+        "tool_names": [
+          "read_file",
+          "read_file"
+        ],
+        "prompt_characters": 6979
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 1253,
+        "completion_tokens": 22,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 3565
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 1471,
+        "completion_tokens": 102,
+        "tool_names": [],
+        "prompt_characters": 4384
+      }
+    ]
+  },
+  {
+    "order_id": "sr-loop",
+    "menu": "eager",
+    "compacted_at_turn": 0,
+    "model": "gemma-4-31b",
+    "input_tokens": 20912,
+    "output_tokens": 182,
+    "turns": 4,
+    "tool_calls": 3,
+    "found_expected_file": true,
+    "cited_paths": [
+      "src/utils/loopPrevention.ts",
+      "src/handlers/jobberWebhookHandler.ts"
+    ],
+    "answer": "ANSWER: Loop prevention is handled by an in-memory dedup set in `src/utils/loopPrevention.ts`. When a job is created in Jobber from SalesRabbit, its ID is marked via `markJobberJobCreatedFromSR`; subsequently, the `jobberWebhookHandler` checks `isJobberJobFromSR(jobId)` and skips processing if the ID is present, preventing the record from bouncing back.\n\nFILES: src/utils/loopPrevention.ts, src/handlers/jobberWebhookHandler.ts",
+    "wall_clock_seconds": 60.85,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 4567,
+        "completion_tokens": 22,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 15502
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 4926,
+        "completion_tokens": 18,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 16696
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 5495,
+        "completion_tokens": 31,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 18487
+      },
+      {
+        "turn": 4,
+        "prompt_tokens": 5924,
+        "completion_tokens": 111,
+        "tool_names": [],
+        "prompt_characters": 19886
+      }
+    ]
+  },
+  {
+    "order_id": "sr-loop",
+    "menu": "compact",
+    "compacted_at_turn": 1,
+    "model": "gemma-4-31b",
+    "input_tokens": 5221,
+    "output_tokens": 102,
+    "turns": 2,
+    "tool_calls": 1,
+    "found_expected_file": true,
+    "cited_paths": [
+      "src/utils/loopPrevention.ts"
+    ],
+    "answer": "ANSWER: A record created by the first system (SR) is tracked in an in-memory `Map` using its ID in `src/utils/loopPrevention.ts`. When a webhook from the second system (Jobber) fires for that same ID, the system checks this map and skips the creation process to prevent a loop.\n\nFILES: src/utils/loopPrevention.ts",
+    "wall_clock_seconds": 3.63,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 4567,
+        "completion_tokens": 22,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 15502
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 654,
+        "completion_tokens": 80,
+        "tool_names": [],
+        "prompt_characters": 1708
+      }
+    ]
+  },
+  {
+    "order_id": "sr-slot",
+    "menu": "eager",
+    "compacted_at_turn": 0,
+    "model": "gemma-4-31b",
+    "input_tokens": 5425,
+    "output_tokens": 84,
+    "turns": 2,
+    "tool_calls": 1,
+    "found_expected_file": true,
+    "cited_paths": [
+      "src/utils/slotCalculator.ts"
+    ],
+    "answer": "ANSWER: The rounding rule is implemented in the `calcRoundedDuration` function within `src/utils/slotCalculator.ts`, which rounds the duration up to the nearest even number of hours and returns 0 if the duration exceeds 8 hours.\nFILES: src/utils/slotCalculator.ts",
+    "wall_clock_seconds": 56.12,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 2630,
+        "completion_tokens": 22,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 8332
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 2795,
+        "completion_tokens": 62,
+        "tool_names": [],
+        "prompt_characters": 8956
+      }
+    ]
+  },
+  {
+    "order_id": "sr-slot",
+    "menu": "compact",
+    "compacted_at_turn": 1,
+    "model": "gemma-4-31b",
+    "input_tokens": 3866,
+    "output_tokens": 86,
+    "turns": 3,
+    "tool_calls": 2,
+    "found_expected_file": true,
+    "cited_paths": [
+      "src/utils/slotCalculator.ts"
+    ],
+    "answer": "ANSWER: The rounding rule is implemented in the `calcRoundedDuration` function, which rounds the duration up to the nearest 2-hour multiple and caps it at 8 hours.\nFILES: src/utils/slotCalculator.ts",
+    "wall_clock_seconds": 14.93,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 2630,
+        "completion_tokens": 22,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 8332
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 461,
+        "completion_tokens": 15,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 1127
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 775,
+        "completion_tokens": 49,
+        "tool_names": [],
+        "prompt_characters": 2318
+      }
+    ]
+  }
+]

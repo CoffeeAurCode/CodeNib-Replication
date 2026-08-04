@@ -1,0 +1,51 @@
+{
+  "receipt": {
+    "order_id": "sr-loop",
+    "menu": "compact",
+    "compacted_at_turn": 1,
+    "model": "gemma-4-31b",
+    "input_tokens": 5221,
+    "output_tokens": 102,
+    "turns": 2,
+    "tool_calls": 1,
+    "found_expected_file": true,
+    "cited_paths": [
+      "src/utils/loopPrevention.ts"
+    ],
+    "answer": "ANSWER: A record created by the first system (SR) is tracked in an in-memory `Map` using its ID in `src/utils/loopPrevention.ts`. When a webhook from the second system (Jobber) fires for that same ID, the system checks this map and skips the creation process to prevent a loop.\n\nFILES: src/utils/loopPrevention.ts",
+    "wall_clock_seconds": 3.63,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 4567,
+        "completion_tokens": 22,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 15502
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 654,
+        "completion_tokens": 80,
+        "tool_names": [],
+        "prompt_characters": 1708
+      }
+    ]
+  },
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a code navigation assistant working in a repository you cannot see.\nUse the provided tools to locate the code that answers the question.\nWork in small steps and call tools until you are confident.\nWhen you are certain, reply with a final message in exactly this shape:\nANSWER: <one or two sentences>\nFILES: <comma separated repository-relative paths you relied on>\nDo not emit FILES until you have actually inspected the code."
+    },
+    {
+      "role": "user",
+      "content": "Two external systems are synchronised in both directions. What stops a record created by the first system from bouncing back through the second system and being created again?\n\nFiles already read: src/utils/loopPrevention.ts\n\nMost recent file contents:\nsrc/utils/loopPrevention.ts lines 1-25 of 25\n1: /**\n2:  * In-memory dedup set for bidirectional sync loop prevention.\n3:  *\n4:  * When SR\u2192Jobber creates a job, mark the Jobber job ID here.\n5:  * When the Jobber webhook fires for that job, skip SR lead creation.\n6:  * Each entry expires after 60 seconds.\n7:  */\n8: \n9: const pending = new Map<string, ReturnType<typeof setTimeout>>();\n10: \n11: export function markJobberJobCreatedFromSR(jobId: string): void {\n12:   const existing = pending.get(jobId);\n13:   if (existing) clearTimeout(existing);\n14:   pending.set(jobId, setTimeout(() => pending.delete(jobId), 60_000));\n15: }\n16: \n17: export function isJobberJobFromSR(jobId: string): boolean {\n18:   return pending.has(jobId);\n19: }\n20: \n21: export function clearLoopMarker(jobId: string): void {\n22:   const timer = pending.get(jobId);\n23:   if (timer) clearTimeout(timer);\n24:   pending.delete(jobId);\n25: }"
+    },
+    {
+      "role": "assistant",
+      "content": "ANSWER: A record created by the first system (SR) is tracked in an in-memory `Map` using its ID in `src/utils/loopPrevention.ts`. When a webhook from the second system (Jobber) fires for that same ID, the system checks this map and skips the creation process to prevent a loop.\n\nFILES: src/utils/loopPrevention.ts"
+    }
+  ]
+}

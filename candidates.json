@@ -1,0 +1,658 @@
+{
+  "lp-phone": [
+    {
+      "name": "normalize_phone_e164",
+      "type": "function",
+      "file": "backend/app/core/phone.py",
+      "start_line": 6,
+      "end_line": 22,
+      "content": "backend\\app\\core\\phone.py:normalize_phone_e164()\ndef normalize_phone_e164(raw: str | None) -> str | None:\n    if not raw:\n        return None\n    s = raw.strip()\n    if s.startswith('00'):\n        s = '+' + s[2:]\n    digits = re.sub(r'\\D', '', s)\n    if not digits:\n        return None\n    if s.startswith('+'):\n        candidate = '+' + digits\n    elif len(digits) == 10:\n        # bare 10-digit numbers are assumed NANP (Canada/US) \u2014 primary market\n        candidate = '+1' + digits\n    else:\n        candidate = '+' + digits\n    return candidate if E164_RE.match(candidate) else None"
+    },
+    {
+      "name": "TenantUpdate.validate_phone",
+      "type": "method",
+      "file": "backend/app/schemas/tenant.py",
+      "start_line": 45,
+      "end_line": 53,
+      "content": "backend\\app\\schemas\\tenant.py:TenantUpdate.validate_phone()\nclass TenantUpdate:\n    @field_validator('phone')\n    @classmethod\n    def validate_phone(cls, v):\n        if not v:\n            return v\n        normalized = normalize_phone_e164(v)\n        if not normalized:\n            raise ValueError('Phone must be E.164 format, e.g. +16135551234')\n        return normalized"
+    },
+    {
+      "name": "TenantCreate.validate_phone",
+      "type": "method",
+      "file": "backend/app/schemas/tenant.py",
+      "start_line": 20,
+      "end_line": 28,
+      "content": "backend\\app\\schemas\\tenant.py:TenantCreate.validate_phone()\nclass TenantCreate:\n    @field_validator('phone')\n    @classmethod\n    def validate_phone(cls, v):\n        if not v:\n            return v\n        normalized = normalize_phone_e164(v)\n        if not normalized:\n            raise ValueError('Phone must be E.164 format, e.g. +16135551234')\n        return normalized"
+    },
+    {
+      "name": "PHONE_RE",
+      "type": "variable",
+      "file": "frontend/src/components/FlatEditModal.jsx",
+      "start_line": 8,
+      "end_line": 8,
+      "content": "frontend\\src\\components\\FlatEditModal.jsx:PHONE_RE\nconst PHONE_RE = /^\\+[1-9]\\d{9,14}$/;"
+    },
+    {
+      "name": "PHONE_RE",
+      "type": "variable",
+      "file": "frontend/src/components/AddTenantModal.jsx",
+      "start_line": 8,
+      "end_line": 8,
+      "content": "frontend\\src\\components\\AddTenantModal.jsx:PHONE_RE\nconst PHONE_RE = /^\\+[1-9]\\d{9,14}$/;"
+    },
+    {
+      "name": "TestVerifyPhone.test_wrong_phone_returns_invalid",
+      "type": "method",
+      "file": "backend/tests/integration/test_flats.py",
+      "start_line": 66,
+      "end_line": 76,
+      "content": "backend\\tests\\integration\\test_flats.py:TestVerifyPhone.test_wrong_phone_returns_invalid()\nclass TestVerifyPhone:\n    def test_wrong_phone_returns_invalid(self, authed_client):\n        tc, _ = authed_client(\n            flats=[VALID_FLAT_ROW],\n            tenants=[VALID_TENANT_ROW],\n        )\n        resp = tc.post(\n            \"/flats/verify-phone?phone_number=+919000000000\",\n            json={\"flat_number\": \"A-101\"},\n        )\n        assert resp.status_code == 200\n        assert resp.json()[\"status\"] == \"invalid\""
+    },
+    {
+      "name": "TestUpdateTenantNamePhone.test_duplicate_phone_returns_400",
+      "type": "method",
+      "file": "backend/tests/integration/test_edit_features.py",
+      "start_line": 336,
+      "end_line": 402,
+      "content": "backend\\tests\\integration\\test_edit_features.py:TestUpdateTenantNamePhone.test_duplicate_phone_returns_400()\nclass TestUpdateTenantNamePhone:\n    def test_duplicate_phone_returns_400(self, authed_client):\n        \"\"\"I3 duplicate phone: changing to another tenant's phone returns 400.\"\"\"\n        other_tenant_uuid = \"cccccccc-1111-2222-3333-444444444444\"\n        other_tenant = {**VALID_TENANT_ROW, \"uuid\": other_tenant_uuid, \"phone\": \"+15145559999\"}\n\n        # Mock: phone lookup returns the other tenant\n        from tests.integration.conftest import make_mock_db\n        from unittest.mock import MagicMock\n\n        def _phone_lookup_builder(data):\n            b = MagicMock()\n            for method in [\"select\", \"eq\", \"neq\", \"order\", \"limit\", \"update\", \"insert\", \"upsert\", \"delete\"]:\n                getattr(b, method).return_value = b\n            result = MagicMock()\n            result.data = data\n            b.execute.return_value = result\n            return b\n\n        # Build a DB where:\n        #   tenants.select().eq(\"phone\", ...).neq(\"uuid\", ...) \u2192 [other_tenant]\n        #   tenants.update(...)... \u2192 [VALID_TENANT_ROW]  (would be called if not blocked)\n        call_count = {\"n\": 0}\n\n        def smart_tenant_builder():\n            b = MagicMock()\n            for method in [\"select\", \"eq\", \"neq\", \"order\", \"limit\", \"update\", \"insert\", \"upsert\", \"delete\", \"is_\", \"in_\", \"not_\", \"gte\", \"lte\"]:\n                getattr(b, method).return_value = b\n\n            def execute():\n                call_count[\"n\"] += 1\n                result = MagicMock()\n                # First execute() is the phone uniqueness check \u2192 returns the other tenant\n                if call_count[\"n\"] == 1:\n                    result.data = [{\"uuid\": other_tenant_uuid}]\n                else:\n                    result.data = [VALID_TENANT_ROW]\n                return result\n\n            b.execute.side_effect = execute\n            return b\n\n        from app.main import app\n        from app.db.session import ge"
+    },
+    {
+      "name": "handleCall",
+      "type": "function",
+      "file": "frontend/src/components/OutboundCallButton.jsx",
+      "start_line": 55,
+      "end_line": 76,
+      "content": "frontend\\src\\components\\OutboundCallButton.jsx:handleCall()\n    async function handleCall() {\n        const trimmed = number.trim();\n        if (!trimmed) return;\n\n        if (!/^\\+\\d{7,15}$/.test(trimmed)) {\n            setStatus(STATUS.ERROR);\n            setErrorMsg(t('outbound.invalidNumber'));\n            return;\n        }\n\n        setStatus(STATUS.CALLING);\n        setErrorMsg('');\n\n        try {\n            const result = await makeOutboundCall(trimmed, agentId);\n            console.log('[Outbound Call]', result);\n            setStatus(STATUS.SUCCESS);\n        } catch (err) {\n            setStatus(STATUS.ERROR);\n            setErrorMsg(err.message || t('outbound.failed'));\n        }\n    }"
+    },
+    {
+      "name": "TestVerifyPhone.test_phone_suffix_match_returns_valid",
+      "type": "method",
+      "file": "backend/tests/integration/test_flats.py",
+      "start_line": 53,
+      "end_line": 64,
+      "content": "backend\\tests\\integration\\test_flats.py:TestVerifyPhone.test_phone_suffix_match_returns_valid()\nclass TestVerifyPhone:\n    def test_phone_suffix_match_returns_valid(self, authed_client):\n        \"\"\"Country-code aware match: +91 prefix optional.\"\"\"\n        tc, _ = authed_client(\n            flats=[VALID_FLAT_ROW],\n            tenants=[VALID_TENANT_ROW],\n        )\n        resp = tc.post(\n            \"/flats/verify-phone?phone_number=9998064026\",\n            json={\"flat_number\": \"A-101\"},\n        )\n        assert resp.status_code == 200\n        assert resp.json()[\"status\"] == \"valid\""
+    },
+    {
+      "name": "validatePhone",
+      "type": "function",
+      "file": "frontend/src/components/FlatEditModal.jsx",
+      "start_line": 9,
+      "end_line": 9,
+      "content": "frontend\\src\\components\\FlatEditModal.jsx:validatePhone()\nconst validatePhone = val => !val || PHONE_RE.test(val) ? null : 'Enter a valid phone number with country code (e.g. +16135551234)';"
+    }
+  ],
+  "lp-city": [
+    {
+      "name": "main",
+      "type": "function",
+      "file": "tests/test_city_matching.py",
+      "start_line": 51,
+      "end_line": 125,
+      "content": "tests\\test_city_matching.py:main()\ndef main():\n    failures = 0\n\n    print(\"normalize_place collapses accents / hyphens / St:\")\n    norm_cases = [\n        (\"Montr\u00e9al\", \"montreal\"),\n        (\"Mont-r\u00e9al\", \"mont real\"),\n        (\"Saint-L\u00e9onard\", \"saint leonard\"),\n        (\"St-L\u00e9onard\", \"saint leonard\"),\n        (\"Ste-Foy\", \"sainte foy\"),\n        (\"Trois-Rivi\u00e8res\", \"trois rivieres\"),\n    ]\n    for raw, expected in norm_cases:\n        got = normalize_place(raw)\n        ok = got == expected\n        failures += not ok\n        print(f\"  [{'PASS' if ok else 'FAIL'}] {raw!r} -> {got!r} (want {expected!r})\")\n\n    print(\"\\ncity_matches \u2014 should MATCH (variants / phonetic near-miss):\")\n    for q, c in [\n        (\"Montreal\", \"Montr\u00e9al\"),\n        (\"Mont-r\u00e9al\", \"Montreal\"),\n        (\"mont real\", \"Montreal\"),\n        (\"Saint-L\u00e9onard\", \"St-Leonard\"),\n        (\"saint leonard\", \"Saint-L\u00e9onard\"),\n        (\"longuil\", \"Longueuil\"),\n        (\"Three Rivers\", \"Trois-Rivi\u00e8res\"),\n        (\"mtl\", \"Montreal\"),\n        (\"Quebec City\", \"Qu\u00e9bec\"),\n    ]:\n        failures += not _check(q, c, True)\n\n    print(\"\\ncity_matches \u2014 should NOT match (different cities):\")\n    for q, c in [\n        (\"Laval\", \"Montreal\"),\n        (\"Longueuil\", \"Laval\"),\n        (\"Brossard\", \"Montreal\"),\n        (\"please\", \"Laval\"),\n    ]:\n        failures += not _check(q, c, False)\n\n    print(\"\\nrank_candidates \u2014 AUTO_ACCEPT (clear winner, no extra turn):\")\n    failures += not _check_rank(\"Montreal\", PORTFOLIO, \"AUTO_ACCEPT\")\n    failures += not _check_rank(\"Chateauguay\", PORTFOLIO, \"AUTO_ACCEPT\")\n    failures += not _check_rank(\"Laval\", PORTFOLIO, \"AUTO_ACCEPT\", forbid_in_band=[\"Longueuil\", \"Montr\u00e9al\"])\n    # Single near-homophone in portfolio \u2192 implicit accept, not a confirm turn.\n    failures += not _check_rank(\"Saint-Lazar\", PORTFOLIO_SINGLE, \"AUTO_ACCEPT\", want_band=[\"Saint-Lazare\"])\n\n    print(\"\\nrank_candidates \u2014 CONFIRM (only the confusable band, never the distinct ones):\")\n    failures += not _check_rank(\n        \"Sa"
+    },
+    {
+      "name": "city_matches",
+      "type": "function",
+      "file": "backend/app/services/city_matching.py",
+      "start_line": 52,
+      "end_line": 60,
+      "content": "backend\\app\\services\\city_matching.py:city_matches()\ndef city_matches(query_norm: str, city_norm: str, threshold: float = 0.82) -> bool:\n    if not query_norm or not city_norm:\n        return False\n    if query_norm in city_norm or city_norm in query_norm:\n        return True\n    canon = _CITY_ALIASES.get(query_norm)\n    if canon and (canon == city_norm or canon in city_norm):\n        return True\n    return difflib.SequenceMatcher(None, query_norm, city_norm).ratio() >= threshold"
+    },
+    {
+      "name": "similarity",
+      "type": "function",
+      "file": "backend/app/services/city_matching.py",
+      "start_line": 103,
+      "end_line": 117,
+      "content": "backend\\app\\services\\city_matching.py:similarity()\ndef similarity(spoken: str, candidate: str) -> float:\n    \"\"\"Hybrid sound+string score in [0, 1]. Inputs are normalized internally.\n\n    max(rapidfuzz, phonetic (Metaphone), difflib) \u2014 the phonetic leg rescues\n    sound-alike/spelled-different garble (\"Saint-L'Asor\"\u2192\"Saint-Lazare\") that the\n    pure character ratios miss; the string legs catch edit-distance garble.\n    \"\"\"\n    a, b = normalize_place(spoken), normalize_place(candidate)\n    if not a or not b:\n        return 0.0\n    return max(\n        _rapidfuzz_score(a, b),\n        _phonetic_ratio(a, b),\n        difflib.SequenceMatcher(None, a, b).ratio(),\n    )"
+    },
+    {
+      "name": "normalize_place",
+      "type": "function",
+      "file": "backend/app/services/city_matching.py",
+      "start_line": 34,
+      "end_line": 49,
+      "content": "backend\\app\\services\\city_matching.py:normalize_place()\ndef normalize_place(s: str) -> str:\n    if not s:\n        return \"\"\n    s = unicodedata.normalize(\"NFKD\", s)\n    s = \"\".join(c for c in s if not unicodedata.combining(c))\n    s = s.lower().replace(\"-\", \" \")\n    out = []\n    for tok in s.split():\n        tok = tok.strip(\".,'\")\n        if tok in (\"st\", \"st.\"):\n            out.append(\"saint\")\n        elif tok in (\"ste\", \"ste.\"):\n            out.append(\"sainte\")\n        elif tok:\n            out.append(tok)\n    return \" \".join(out)"
+    },
+    {
+      "name": "_build_city_disambiguation",
+      "type": "function",
+      "file": "backend/app/routes/leasing.py",
+      "start_line": 184,
+      "end_line": 212,
+      "content": "backend\\app\\routes\\leasing.py:_build_city_disambiguation()\ndef _build_city_disambiguation(rank, listings: list) -> dict:\n    \"\"\"Banded 'did you mean X or Y?' over the manager's real cities.\n\n    Takes the already-computed rank (shared with the find_units match gate so the gate\n    and this question never disagree). Returns needs_confirmation=true ONLY when the\n    spoken city is genuinely confusable (CONFIRM band): a clear winner auto-accepts (no\n    extra turn) and junk falls through to available_cities. Each candidate carries its\n    rent range so the prompt can disambiguate homophones by rent (numeric, STT-safe)\n    instead of by proper noun.\n    \"\"\"\n    if rank.decision != \"CONFIRM\" or not rank.candidates:\n        return _empty_disambiguation(rank.spoken)\n\n    rent_by_city: dict = {}\n    for r in listings:\n        c = (r.get(\"city\") or \"\").strip()\n        if not c:\n            continue\n        rent_by_city.setdefault(normalize_place(c), []).append(float(r[\"monthly_rent\"]))\n\n    candidates = []\n    for cand in rank.candidates:\n        rents = rent_by_city.get(normalize_place(cand.value), [])\n        candidates.append({\n            \"value\": cand.value,\n            \"rent_low\": int(min(rents)) if rents else None,\n            \"rent_high\": int(max(rents)) if rents else None,\n        })\n    return {\"needs_confirmation\": True, \"field\": \"city\", \"spoken\": rank.spoken, \"candidates\": candidates}"
+    },
+    {
+      "name": "rank_candidates",
+      "type": "function",
+      "file": "backend/app/services/city_matching.py",
+      "start_line": 140,
+      "end_line": 187,
+      "content": "backend\\app\\services\\city_matching.py:rank_candidates()\ndef rank_candidates(\n    spoken: str,\n    candidate_values,\n    field_name: str = \"city\",\n    t_high: float = T_HIGH,\n    margin: float = MARGIN,\n    t_confirm: float = T_CONFIRM,\n    band: float = BAND,\n    t_floor: float = T_FLOOR,\n    n_max: int = N_MAX,\n) -> RankResult:\n    \"\"\"Score `spoken` against a manager's real, distinct values for one field and\n    decide between three outcomes:\n\n      AUTO_ACCEPT \u2014 one clear winner (top >= t_high and beats #2 by >= margin).\n      CONFIRM     \u2014 genuinely confusable: top is plausible (>= t_floor) but not a\n                    clear winner; voice only the values within `band` of the top\n                    (capped at n_max). Leans to confirming in the gray zone because\n                    a false accept costs the whole call, a false confirm costs a turn.\n      NO_MATCH    \u2014 nothing close (top < t_floor); caller falls through to the\n                    existing available_cities offer.\n    \"\"\"\n    spoken_norm = normalize_place(spoken)\n    best: dict = {}\n    for v in candidate_values:\n        vn = normalize_place(v)\n        if not vn:\n            continue\n        s = similarity(spoken, v)\n        if vn not in best or s > best[vn].score:\n            best[vn] = Candidate(value=v, score=s)\n    scored = sorted(best.values(), key=lambda c: c.score, reverse=True)\n\n    if not spoken_norm or not scored:\n        return RankResult(\"NO_MATCH\", field_name, spoken, None, [], scored)\n\n    top = scored[0]\n    second = scored[1] if len(scored) > 1 else None\n    gap = top.score - (second.score if second else 0.0)\n\n    if top.score < t_floor:\n        return RankResult(\"NO_MATCH\", field_name, spoken, None, [], scored)\n\n    if top.score >= t_high and (second is None or gap >= margin):\n        return RankResult(\"AUTO_ACCEPT\", field_name, spoken, top, [top], scored)\n\n    band_members = [c for c in scored if (top.score - c.score) <= band][:n_max]\n    return RankResult(\"CONFIRM\", field_name, spo"
+    },
+    {
+      "name": "_phonetic_code",
+      "type": "function",
+      "file": "backend/app/services/city_matching.py",
+      "start_line": 79,
+      "end_line": 85,
+      "content": "backend\\app\\services\\city_matching.py:_phonetic_code()\ndef _phonetic_code(norm: str) -> str:\n    if not _PHONETIC_ENCODER or not norm:\n        return \"\"\n    try:\n        return \" \".join(_PHONETIC_ENCODER(tok) for tok in norm.split() if tok)\n    except Exception:\n        return \"\""
+    },
+    {
+      "name": "_phonetic_ratio",
+      "type": "function",
+      "file": "backend/app/services/city_matching.py",
+      "start_line": 88,
+      "end_line": 94,
+      "content": "backend\\app\\services\\city_matching.py:_phonetic_ratio()\ndef _phonetic_ratio(a_norm: str, b_norm: str) -> float:\n    ca, cb = _phonetic_code(a_norm), _phonetic_code(b_norm)\n    if not ca or not cb:\n        return 0.0\n    if ca == cb:\n        return 1.0\n    return difflib.SequenceMatcher(None, ca, cb).ratio()"
+    },
+    {
+      "name": "set_phonetic_encoder",
+      "type": "function",
+      "file": "backend/app/services/city_matching.py",
+      "start_line": 74,
+      "end_line": 76,
+      "content": "backend\\app\\services\\city_matching.py:set_phonetic_encoder()\ndef set_phonetic_encoder(fn: Optional[Callable[[str], str]]) -> None:\n    global _PHONETIC_ENCODER\n    _PHONETIC_ENCODER = fn"
+    },
+    {
+      "name": "_check",
+      "type": "function",
+      "file": "tests/test_city_matching.py",
+      "start_line": 23,
+      "end_line": 27,
+      "content": "tests\\test_city_matching.py:_check()\ndef _check(query, city, expected):\n    got = city_matches(normalize_place(query), normalize_place(city))\n    ok = got == expected\n    print(f\"  [{'PASS' if ok else 'FAIL'}] {query!r} vs {city!r} -> {got} (want {expected})\")\n    return ok"
+    }
+  ],
+  "lp-dberror": [
+    {
+      "name": "clean_db_error",
+      "type": "function",
+      "file": "backend/app/core/db_errors.py",
+      "start_line": 1,
+      "end_line": 26,
+      "content": "backend\\app\\core\\db_errors.py:clean_db_error()\ndef clean_db_error(e: Exception) -> str:\n    text = str(e)\n    code = str(getattr(e, 'code', ''))\n\n    if '23514' in code or '23514' in text:\n        return \"One or more field values are not allowed. Check that status fields match the accepted values.\"\n\n    if '23505' in code or '23505' in text:\n        return \"This record already exists.\"\n\n    if '23503' in code or '23503' in text:\n        if 'lease_listings' in text:\n            return \"This unit has an active lease listing. Remove the listing before deleting the unit.\"\n        return \"This record is linked to other data and cannot be deleted.\"\n\n    if '23502' in code or '23502' in text:\n        return \"A required field is missing.\"\n\n    if '42501' in code or '42501' in text:\n        return \"You do not have permission to perform this action.\"\n\n    msg = getattr(e, 'message', None)\n    if msg and isinstance(msg, str) and not msg.startswith('{'):\n        return msg\n\n    return \"A database error occurred. Please try again.\""
+    },
+    {
+      "name": "TestGetTenantByFlat.test_internal_error_still_returns_200_with_exists_false",
+      "type": "method",
+      "file": "backend/tests/integration/test_tenants.py",
+      "start_line": 99,
+      "end_line": 120,
+      "content": "backend\\tests\\integration\\test_tenants.py:TestGetTenantByFlat.test_internal_error_still_returns_200_with_exists_false()\nclass TestGetTenantByFlat:\n    def test_internal_error_still_returns_200_with_exists_false(self, authed_client):\n        \"\"\"VAPI contract: errors must not propagate as 4xx/5xx.\"\"\"\n        from unittest.mock import MagicMock\n        from tests.integration.conftest import make_mock_db\n        from app.main import app\n        from app.dependencies.authenticated_db import get_authenticated_db\n        from app.dependencies.subscription import require_active_subscription\n        from app.db.session import get_db\n        from fastapi.testclient import TestClient\n\n        bad_db = MagicMock()\n        bad_db.postgrest = MagicMock()\n        bad_db.table.side_effect = RuntimeError(\"DB exploded\")\n\n        app.dependency_overrides[require_active_subscription] = lambda: TEST_USER\n        app.dependency_overrides[get_authenticated_db] = lambda: bad_db\n        app.dependency_overrides[get_db] = lambda: bad_db\n        tc = TestClient(app, raise_server_exceptions=False)\n        resp = tc.get(\"/tenants/by-flat/A-101\")\n        assert resp.status_code == 200\n        assert resp.json()[\"exists\"] is False\n        app.dependency_overrides.clear()"
+    },
+    {
+      "name": "TestExecuteToolDispatch.test_tool_exception_returns_error_string_not_raise",
+      "type": "method",
+      "file": "backend/tests/unit/test_chatbot.py",
+      "start_line": 61,
+      "end_line": 66,
+      "content": "backend\\tests\\unit\\test_chatbot.py:TestExecuteToolDispatch.test_tool_exception_returns_error_string_not_raise()\nclass TestExecuteToolDispatch:\n    def test_tool_exception_returns_error_string_not_raise(self):\n        db = _mock_db()\n        db.table.side_effect = Exception(\"DB exploded\")\n        result = execute_tool(\"add_new_unit\", {\"flat_number\": \"X1\", \"building_name\": \"B\"}, db)\n        assert isinstance(result, str)\n        assert \"error\" in result.lower() or \"Error\" in result"
+    },
+    {
+      "name": "TestNotifyTenantGuardCases.test_db_failure_does_not_raise",
+      "type": "method",
+      "file": "backend/tests/unit/test_notifications.py",
+      "start_line": 157,
+      "end_line": 163,
+      "content": "backend\\tests\\unit\\test_notifications.py:TestNotifyTenantGuardCases.test_db_failure_does_not_raise()\nclass TestNotifyTenantGuardCases:\n    def test_db_failure_does_not_raise(self):\n        mock_db = MagicMock()\n        mock_db.table.side_effect = Exception(\"DB connection lost\")\n        mock_twilio = MagicMock()\n\n        with patch(\"app.services.notifications.get_twilio_client\", return_value=mock_twilio):\n            notify_tenant_appointment(\"flat-uuid-1\", \"created\", \"A-101\", mock_db)"
+    },
+    {
+      "name": "TestVerifyPhone.test_internal_exception_returns_200_not_500",
+      "type": "method",
+      "file": "backend/tests/integration/test_flats.py",
+      "start_line": 128,
+      "end_line": 151,
+      "content": "backend\\tests\\integration\\test_flats.py:TestVerifyPhone.test_internal_exception_returns_200_not_500()\nclass TestVerifyPhone:\n    def test_internal_exception_returns_200_not_500(self, authed_client):\n        \"\"\"VAPI contract: even if DB explodes, return 200.\"\"\"\n        from tests.integration.conftest import make_mock_db\n        from app.main import app\n        from app.db.session import get_db, get_service_db\n        from app.dependencies.authenticated_db import get_authenticated_db\n        from app.dependencies.subscription import require_active_subscription\n        from fastapi.testclient import TestClient\n\n        bad_db = MagicMock()\n        bad_db.postgrest = MagicMock()\n        bad_db.table.side_effect = RuntimeError(\"DB down\")\n\n        app.dependency_overrides[require_active_subscription] = lambda: TEST_USER\n        app.dependency_overrides[get_authenticated_db] = lambda: bad_db\n        app.dependency_overrides[get_db] = lambda: bad_db\n        app.dependency_overrides[get_service_db] = lambda: bad_db\n        tc = TestClient(app, raise_server_exceptions=False)\n        resp = tc.post(\n            \"/flats/verify-phone?phone_number=+919998064026\",\n            json={\"flat_number\": \"A-101\"},\n        )\n        assert resp.status_code == 200\n        app.dependency_overrides.clear()"
+    },
+    {
+      "name": "TestVoiceWebhook.test_internal_db_error_still_returns_200",
+      "type": "method",
+      "file": "backend/tests/integration/test_voice.py",
+      "start_line": 134,
+      "end_line": 153,
+      "content": "backend\\tests\\integration\\test_voice.py:TestVoiceWebhook.test_internal_db_error_still_returns_200()\nclass TestVoiceWebhook:\n    def test_internal_db_error_still_returns_200(self, authed_client):\n        from tests.integration.conftest import make_mock_db\n        from app.main import app\n        from app.db.session import get_db, get_service_db\n        from app.dependencies.authenticated_db import get_authenticated_db\n        from app.dependencies.subscription import require_active_subscription\n        from fastapi.testclient import TestClient\n\n        bad_db = MagicMock()\n        bad_db.table.side_effect = RuntimeError(\"DB error\")\n\n        app.dependency_overrides[require_active_subscription] = lambda: TEST_USER\n        app.dependency_overrides[get_db] = lambda: bad_db\n        app.dependency_overrides[get_service_db] = lambda: bad_db\n        app.dependency_overrides[get_authenticated_db] = lambda: bad_db\n        tc = TestClient(app, raise_server_exceptions=False)\n\n        resp = tc.post(\"/voice/webhook\", json=END_OF_CALL_PAYLOAD)\n        assert resp.status_code == 200\n        app.dependency_overrides.clear()"
+    },
+    {
+      "name": "TestSearchListings.test_db_error_returns_200",
+      "type": "method",
+      "file": "backend/tests/integration/test_listings_for_agent_v2.py",
+      "start_line": 212,
+      "end_line": 217,
+      "content": "backend\\tests\\integration\\test_listings_for_agent_v2.py:TestSearchListings.test_db_error_returns_200()\nclass TestSearchListings:\n    def test_db_error_returns_200(self):\n        bad_db = MagicMock()\n        bad_db.table.side_effect = RuntimeError(\"DB is down\")\n        tc = _apply_and_get_client(bad_db)\n        resp = tc.get(\"/leasing/search-listings?bedrooms=2\")\n        assert resp.status_code == 200"
+    },
+    {
+      "name": "TestLeaseLeadDirect.test_db_error_returns_200",
+      "type": "method",
+      "file": "backend/tests/integration/test_listings_for_agent_v2.py",
+      "start_line": 336,
+      "end_line": 344,
+      "content": "backend\\tests\\integration\\test_listings_for_agent_v2.py:TestLeaseLeadDirect.test_db_error_returns_200()\nclass TestLeaseLeadDirect:\n    def test_db_error_returns_200(self):\n        bad_db = MagicMock()\n        bad_db.table.side_effect = RuntimeError(\"DB is down\")\n        tc = _apply_and_get_client(bad_db)\n        resp = tc.post(\"/voice/lease-lead-direct?call_id=x&phone=+1234\", json={\n            \"caller_name\": \"Test\",\n            \"qualification_status\": \"unmatched\",\n        })\n        assert resp.status_code == 200"
+    },
+    {
+      "name": "test_connection_and_query",
+      "type": "function",
+      "file": "backend/test_api_crud.py",
+      "start_line": 9,
+      "end_line": 99,
+      "content": "backend\\test_api_crud.py:test_connection_and_query()\nasync def test_connection_and_query():\n    \"\"\"Test if we can query from Supabase.\"\"\"\n    print(\"=== Testing FastAPI + Supabase CRUD ===\\n\")\n    \n    # Test 1: Direct database connection\n    print(\"[1/4] Testing database connection...\")\n    try:\n        async with engine.connect() as conn:\n            result = await conn.execute(text(\"SELECT COUNT(*) FROM complaints\"))\n            count = result.scalar()\n            print(f\"    >> Connected to Supabase!\")\n            print(f\"    >> Found {count} complaints in database\\n\")\n    except Exception as e:\n        print(f\"    [ERROR] Connection failed: {e}\\n\")\n        print(\"    >> Fix your DATABASE_URL in .env file\")\n        print(\"    >> Make sure you're using: postgresql+asyncpg://...\\n\")\n        return False\n    \n    # Test 2: Query all complaints\n    print(\"[2/4] Testing SELECT query...\")\n    try:\n        async with engine.connect() as conn:\n            result = await conn.execute(text(\"\"\"\n                SELECT id, flat_number, category, status \n                FROM complaints \n                ORDER BY created_at DESC \n                LIMIT 5\n            \"\"\"))\n            rows = result.fetchall()\n            print(f\"    >> Recent complaints:\")\n            for row in rows:\n                print(f\"       - ID {row[0]}: {row[1]} | {row[2]} | {row[3]}\")\n            print()\n    except Exception as e:\n        print(f\"    [ERROR] Query failed: {e}\\n\")\n        return False\n    \n    # Test 3: Insert a test complaint\n    print(\"[3/4] Testing INSERT query...\")\n    try:\n        async with engine.begin() as conn:\n            result = await conn.execute(text(\"\"\"\n                INSERT INTO complaints (flat_number, category, priority, description, status, source)\n                VALUES (:flat, :category, :priority, :desc, :status, :source)\n                RETURNING id\n            \"\"\"), {\n                \"flat\": \"TEST-999\",\n                \"category\": \"test\",\n                \"priori"
+    },
+    {
+      "name": "TestListingsForAgentThreshold.test_response_always_200_on_db_error",
+      "type": "method",
+      "file": "backend/tests/integration/test_listings_for_agent_v2.py",
+      "start_line": 152,
+      "end_line": 157,
+      "content": "backend\\tests\\integration\\test_listings_for_agent_v2.py:TestListingsForAgentThreshold.test_response_always_200_on_db_error()\nclass TestListingsForAgentThreshold:\n    def test_response_always_200_on_db_error(self):\n        bad_db = MagicMock()\n        bad_db.table.side_effect = RuntimeError(\"DB is down\")\n        tc = _apply_and_get_client(bad_db)\n        resp = tc.get(\"/leasing/listings-for-agent\")\n        assert resp.status_code == 200"
+    }
+  ],
+  "lp-sms": [
+    {
+      "name": "TestTwilioClientSendSms.test_returns_none_when_credentials_missing",
+      "type": "method",
+      "file": "backend/tests/unit/test_twilio_client.py",
+      "start_line": 43,
+      "end_line": 48,
+      "content": "backend\\tests\\unit\\test_twilio_client.py:TestTwilioClientSendSms.test_returns_none_when_credentials_missing()\nclass TestTwilioClientSendSms:\n    def test_returns_none_when_credentials_missing(self):\n        with patch.dict(os.environ, {}, clear=True):\n            client = TwilioClient()\n            result = client.send_sms(to=\"+919876543210\", message=\"Test\")\n\n        assert result is None"
+    },
+    {
+      "name": "TestTwilioClientSendSms.test_no_exception_when_credentials_missing",
+      "type": "method",
+      "file": "backend/tests/unit/test_twilio_client.py",
+      "start_line": 50,
+      "end_line": 55,
+      "content": "backend\\tests\\unit\\test_twilio_client.py:TestTwilioClientSendSms.test_no_exception_when_credentials_missing()\nclass TestTwilioClientSendSms:\n    def test_no_exception_when_credentials_missing(self):\n        with patch.dict(os.environ, {}, clear=True):\n            client = TwilioClient()\n            result = client.send_sms(to=\"+919876543210\", message=\"Test\")\n\n        assert result is None  # No exception raised"
+    },
+    {
+      "name": "TestTwilioClientSendSms.test_logs_warning_when_credentials_missing",
+      "type": "method",
+      "file": "backend/tests/unit/test_twilio_client.py",
+      "start_line": 83,
+      "end_line": 88,
+      "content": "backend\\tests\\unit\\test_twilio_client.py:TestTwilioClientSendSms.test_logs_warning_when_credentials_missing()\nclass TestTwilioClientSendSms:\n    def test_logs_warning_when_credentials_missing(self, caplog):\n        import logging\n        with patch.dict(os.environ, {}, clear=True):\n            with caplog.at_level(logging.WARNING, logger=\"app.integrations.twilio_client\"):\n                TwilioClient()\n        assert len(caplog.records) > 0"
+    },
+    {
+      "name": "make_outbound_call",
+      "type": "function",
+      "file": "backend/app/routes/voice.py",
+      "start_line": 1091,
+      "end_line": 1160,
+      "content": "backend\\app\\routes\\voice.py:make_outbound_call()\n@router.post(\"/voice/call/outbound\")\nasync def make_outbound_call(\n    req: OutboundCallRequest,\n    user: dict = Depends(require_active_subscription),\n    svc_db: Client = Depends(get_service_db),\n):\n    \"\"\"\n    Initiate an outbound call using either the complaint or lease agent.\n    agent=\"complaint\" uses VAPI_COMPLAINT_ASSISTANT_ID + VAPI_COMPLAINT_NUMBER_ID.\n    agent=\"lease\" uses the manager's per-group provisioned assistant; falls back to\n                  VAPI_SHARED_LEASE_ASSISTANT_ID if no active provisioned group exists.\n    \"\"\"\n    import asyncio\n    import httpx\n    from vapi import Vapi, CreateCustomerDto, AssistantOverrides\n    from vapi.core.api_error import ApiError\n    from app.config import settings\n\n    if not settings.PRIVATE_VAPI_API:\n        raise HTTPException(status_code=500, detail=\"PRIVATE_VAPI_API env var is not configured on the server\")\n    if req.agent == \"complaint\" and not settings.VAPI_COMPLAINT_NUMBER_ID:\n        raise HTTPException(status_code=500, detail=\"VAPI_COMPLAINT_NUMBER_ID env var is not configured on the server\")\n\n    if req.agent == \"lease\":\n        mvc_row = (\n            svc_db.table(\"manager_vapi_config\")\n            .select(\"vapi_lease_assistant_id, vapi_phone_number_id\")\n            .eq(\"manager_id\", user[\"sub\"])\n            .eq(\"vapi_provisioning_status\", \"active\")\n            .limit(1)\n            .execute()\n        )\n        if mvc_row.data and mvc_row.data[0].get(\"vapi_lease_assistant_id\"):\n            assistant_id = mvc_row.data[0][\"vapi_lease_assistant_id\"]\n            phone_number_id = mvc_row.data[0][\"vapi_phone_number_id\"]\n            lang_first_message = None\n        else:\n            raise HTTPException(\n                status_code=500,\n                detail=\"No active lease agent found for this account. Check VAPI provisioning status.\"\n            )\n    else:\n        # Route to the tenant's language-locked assistant when a preference is stored\n        assi"
+    },
+    {
+      "name": "TestTwilioClientSendSms.test_client_not_initialized_when_creds_missing",
+      "type": "method",
+      "file": "backend/tests/unit/test_twilio_client.py",
+      "start_line": 66,
+      "end_line": 69,
+      "content": "backend\\tests\\unit\\test_twilio_client.py:TestTwilioClientSendSms.test_client_not_initialized_when_creds_missing()\nclass TestTwilioClientSendSms:\n    def test_client_not_initialized_when_creds_missing(self):\n        with patch.dict(os.environ, {}, clear=True):\n            client = TwilioClient()\n        assert client.client is None"
+    },
+    {
+      "name": "STATUS",
+      "type": "object",
+      "file": "frontend/src/components/OutboundCallButton.jsx",
+      "start_line": 7,
+      "end_line": 12,
+      "content": "frontend\\src\\components\\OutboundCallButton.jsx:STATUS\nconst STATUS = {\n    IDLE: 'idle',\n    CALLING: 'calling',\n    SUCCESS: 'success',\n    ERROR: 'error',\n};"
+    },
+    {
+      "name": "makeOutboundCall",
+      "type": "function",
+      "file": "frontend/src/services/apiService.js",
+      "start_line": 687,
+      "end_line": 700,
+      "content": "frontend\\src\\services\\apiService.js:makeOutboundCall()\nexport async function makeOutboundCall(customerNumber, agentType = 'complaint', firstMessage = null) {\n    const body = { customer_number: customerNumber, agent: agentType };\n    if (firstMessage) body.first_message = firstMessage;\n    const response = await authFetch(`${API_BASE_URL}/voice/call/outbound`, {\n        method: 'POST',\n        headers: { 'Content-Type': 'application/json' },\n        body: JSON.stringify(body),\n    });\n    if (!response.ok) {\n        const err = await response.json().catch(() => ({}));\n        throw new Error(err.detail || `HTTP error! status: ${response.status}`);\n    }\n    return await response.json();\n}"
+    },
+    {
+      "name": "AGENTS",
+      "type": "variable",
+      "file": "frontend/src/components/OutboundCallButton.jsx",
+      "start_line": 23,
+      "end_line": 34,
+      "content": "frontend\\src\\components\\OutboundCallButton.jsx:AGENTS\n    const AGENTS = [\n        {\n            id: 'complaint',\n            label: t('outbound.complaintLabel'),\n            description: t('outbound.complaintDesc'),\n        },\n        {\n            id: 'lease',\n            label: t('outbound.leaseLabel'),\n            description: t('outbound.leaseDesc'),\n        },\n    ];"
+    },
+    {
+      "name": "inputRef",
+      "type": "variable",
+      "file": "frontend/src/components/OutboundCallButton.jsx",
+      "start_line": 21,
+      "end_line": 21,
+      "content": "frontend\\src\\components\\OutboundCallButton.jsx:inputRef\n    const inputRef = useRef(null);"
+    },
+    {
+      "name": "TestNotifyTenantAppointmentCreated.test_created_event_message_content",
+      "type": "method",
+      "file": "backend/tests/unit/test_notifications.py",
+      "start_line": 44,
+      "end_line": 52,
+      "content": "backend\\tests\\unit\\test_notifications.py:TestNotifyTenantAppointmentCreated.test_created_event_message_content()\nclass TestNotifyTenantAppointmentCreated:\n    def test_created_event_message_content(self):\n        db = _make_db_with_tenant(name=\"Priya\", phone=\"+911234567890\")\n        mock_twilio = MagicMock()\n\n        with patch(\"app.services.notifications.get_twilio_client\", return_value=mock_twilio):\n            notify_tenant_appointment(\"flat-uuid-1\", \"created\", \"B-205\", db)\n\n        message = mock_twilio.send_sms.call_args.kwargs[\"message\"]\n        assert \"appointment\" in message.lower() or \"scheduled\" in message.lower()"
+    }
+  ],
+  "lp-decision": [
+    {
+      "name": "decide_next_action",
+      "type": "function",
+      "file": "backend/app/ai/decision_engine.py",
+      "start_line": 4,
+      "end_line": 38,
+      "content": "backend\\app\\ai\\decision_engine.py:decide_next_action()\ndef decide_next_action(data: dict) -> dict:\n    \"\"\"\n    Determine the next action based on complaint data validation.\n    \n    This is the orchestration layer that decides whether to:\n    - Ask for the next missing/invalid field\n    - Return the completed complaint JSON\n    \n    Args:\n        data: Current complaint data (may be partial or complete)\n        \n    Returns:\n        Dictionary with action instruction:\n        - If incomplete: {\"action\": \"ASK\", \"field\": \"field_name\"}\n        - If complete: {\"action\": \"RETURN_JSON\", \"data\": {...}}\n    \"\"\"\n    result = validate_complaint(data)\n    is_valid, invalid_fields = result[\"is_complete\"], result[\"missing_fields\"]\n    \n    if not is_valid:\n        next_field = _get_next_missing_field(invalid_fields)\n        return {\n            \"action\": \"ASK\",\n            \"field\": next_field\n        }\n    \n    return {\n        \"action\": \"RETURN_JSON\",\n        \"data\": {\n            \"flat_number\": data[\"flat_number\"],\n            \"category\": data[\"category\"],\n            \"priority\": data[\"priority\"],\n            \"description\": data[\"description\"]\n        }\n    }"
+    },
+    {
+      "name": "test_complaint_flow_happy_path",
+      "type": "function",
+      "file": "backend/tests/test_complaint_flow.py",
+      "start_line": 18,
+      "end_line": 80,
+      "content": "backend\\tests\\test_complaint_flow.py:test_complaint_flow_happy_path()\ndef test_complaint_flow_happy_path():\n    \"\"\"\n    Simulate a complete conversation flow with hardcoded user messages.\n    \n    Conversation:\n    User: \"There is no electricity since morning\"\n    AI: Which flat are you in?\n    User: \"512\"\n    AI: How urgent is the issue? (low/medium/high)\n    User: \"high\"\n    AI: Returns JSON\n    \"\"\"\n    \n    complaint_data = {\n        \"flat_number\": None,\n        \"category\": None,\n        \"priority\": None,\n        \"description\": None\n    }\n    \n    user_message_1 = \"There is no electricity since morning\"\n    extracted = extract_fields(user_message_1)\n    \n    for field, value in extracted.items():\n        if value is not None:\n            complaint_data[field] = value\n    \n    action = decide_next_action(complaint_data)\n    assert action[\"action\"] == \"ASK\"\n    assert action[\"field\"] == \"flat_number\"\n    \n    user_message_2 = \"512\"\n    extracted = extract_fields(user_message_2)\n    \n    for field, value in extracted.items():\n        if value is not None and complaint_data[field] is None:\n            complaint_data[field] = value\n    \n    action = decide_next_action(complaint_data)\n    assert action[\"action\"] == \"ASK\"\n    assert action[\"field\"] == \"priority\"\n    \n    user_message_3 = \"high\"\n    extracted = extract_fields(user_message_3)\n    \n    for field, value in extracted.items():\n        if value is not None and complaint_data[field] is None:\n            complaint_data[field] = value\n    \n    action = decide_next_action(complaint_data)\n    assert action[\"action\"] == \"RETURN_JSON\"\n    \n    final_json = action[\"data\"]\n    \n    assert final_json == {\n        \"flat_number\": \"512\",\n        \"category\": \"electricity\",\n        \"priority\": \"high\",\n        \"description\": \"There is no electricity since morning\"\n    }\n    \n    print(\"[PASS] Test passed: Complete conversation flow works correctly\")\n    print(f\"[PASS] Final JSON: {final_json}\")"
+    },
+    {
+      "name": "extract_complaint_from_transcript",
+      "type": "function",
+      "file": "backend/app/ai/extractor.py",
+      "start_line": 8,
+      "end_line": 99,
+      "content": "backend\\app\\ai\\extractor.py:extract_complaint_from_transcript()\ndef extract_complaint_from_transcript(transcript: str) -> dict:\n    \"\"\"\n    Extract complaint fields from a raw transcript using AI.\n    \n    Uses Groq (free API) with Llama 3.1 to intelligently extract and infer fields from natural conversation.\n    Never fabricates missing data. Returns None for fields that cannot be confidently inferred.\n    \n    Args:\n        transcript: Raw transcript string from voice call\n        \n    Returns:\n        Dictionary with extracted fields:\n        {\n            \"flat_number\": str | None,\n            \"category\": str | None,\n            \"priority\": str | None,\n            \"description\": str | None\n        }\n    \"\"\"\n    try:\n        client = Groq(api_key=os.getenv(\"GROQ_API_KEY\"))\n        \n        system_prompt = \"\"\"You are a complaint extraction AI.\n\nYour task: Extract structured complaint data from voice call transcripts.\n\nSTRICT RULES:\n1. Extract ONLY these fields: flat_number, category, priority, description\n2. If a field is NOT mentioned or cannot be confidently inferred, return null for that field\n3. NEVER fabricate or guess missing information\n4. Category must be one of: water, electricity, cleaning, noise, maintenance, security, other\n5. Priority must be one of: low, medium, high\n6. All category and priority values MUST be lowercase\n7. Output valid JSON ONLY - no explanations, no markdown, no code blocks\n\nField Extraction Guidelines:\n- flat_number: Extract apartment/unit number if mentioned (e.g., \"A-101\", \"Flat 204\", \"12B\")\n- category: Infer from complaint keywords (leak\u2192water, power cut\u2192electricity, etc.)\n- priority: Infer from urgency keywords (urgent\u2192high, whenever\u2192low, etc.)\n- description: Extract the core complaint description\n\nOutput Format (strict):\n{\n  \"flat_number\": \"value\" or null,\n  \"category\": \"value\" or null,\n  \"priority\": \"value\" or null,\n  \"description\": \"value\" or null\n}\"\"\"\n\n        response = client.chat.completions.create(\n            model=\"ll"
+    },
+    {
+      "name": "_complaint_assistant_for_phone",
+      "type": "function",
+      "file": "backend/app/routes/voice.py",
+      "start_line": 1008,
+      "end_line": 1053,
+      "content": "backend\\app\\routes\\voice.py:_complaint_assistant_for_phone()\ndef _complaint_assistant_for_phone(svc_db: Client, caller_number: str | None):\n    \"\"\"Resolve which complaint assistant should take a call with this caller.\n\n    Returns (assistant_id, first_message_override | None).\n    - preferred_language = 'fr' \u2192 French assistant + direct French opener\n    - preferred_language = 'en' \u2192 English-locked assistant\n    - unknown caller / no preference / any error \u2192 entry assistant (bilingual gate)\n    \"\"\"\n    entry = (settings.VAPI_COMPLAINT_ASSISTANT_ID, None)\n    if not caller_number:\n        return entry\n    try:\n        pref = None\n        rows = (\n            svc_db.table(\"tenants\")\n            .select(\"phone, preferred_language\")\n            .eq(\"phone\", caller_number)\n            .not_.is_(\"preferred_language\", \"null\")\n            .limit(1)\n            .execute()\n        )\n        if rows.data:\n            pref = rows.data[0][\"preferred_language\"]\n        else:\n            # Stored tenant phones aren't always exact E.164 \u2014 fall back to the same\n            # digits-only suffix match verify_phone uses.\n            from app.routes.flats import _phones_match\n            candidates = (\n                svc_db.table(\"tenants\")\n                .select(\"phone, preferred_language\")\n                .not_.is_(\"preferred_language\", \"null\")\n                .execute()\n            )\n            for row in candidates.data or []:\n                if _phones_match(caller_number, row.get(\"phone\", \"\")):\n                    pref = row[\"preferred_language\"]\n                    break\n\n        if pref == \"fr\" and settings.VAPI_COMPLAINT_FRENCH_ASSISTANT_ID:\n            from app.services.vapi_agent_config import COMPLAINT_FRENCH_DIRECT_FIRST_MESSAGE\n            return (settings.VAPI_COMPLAINT_FRENCH_ASSISTANT_ID, COMPLAINT_FRENCH_DIRECT_FIRST_MESSAGE)\n        if pref == \"en\" and settings.VAPI_COMPLAINT_ENGLISH_ASSISTANT_ID:\n            return (settings.VAPI_COMPLAINT_ENGLISH_ASSISTANT_ID, Non"
+    },
+    {
+      "name": "complaint_inbound_router",
+      "type": "function",
+      "file": "backend/app/routes/voice.py",
+      "start_line": 1056,
+      "end_line": 1080,
+      "content": "backend\\app\\routes\\voice.py:complaint_inbound_router()\n@router.post(\"/voice/inbound-router\")\nasync def complaint_inbound_router(request: Request, svc_db: Client = Depends(get_service_db)):\n    \"\"\"VAPI assistant-request handler for the complaint number.\n\n    The complaint phone number has no static assistant \u2014 VAPI asks this endpoint per inbound\n    call and we return the assistantId matching the tenant's stored language preference.\n    Always returns HTTP 200; any failure falls back to the entry assistant (bilingual gate)\n    so inbound never breaks.\n    \"\"\"\n    try:\n        payload = await request.json()\n        message = payload.get(\"message\", {})\n        if message.get(\"type\") != \"assistant-request\":\n            return {}\n        customer = message.get(\"customer\") or message.get(\"call\", {}).get(\"customer\") or {}\n        caller_number = customer.get(\"number\")\n        assistant_id, first_message = _complaint_assistant_for_phone(svc_db, caller_number)\n        print(f\"[inbound-router] caller={caller_number} -> assistant={assistant_id} fr_open={bool(first_message)}\")\n        response: dict = {\"assistantId\": assistant_id}\n        if first_message:\n            response[\"assistantOverrides\"] = {\"firstMessage\": first_message}\n        return response\n    except Exception as e:\n        print(f\"[ERROR] inbound-router failed: {type(e).__name__}: {e}\")\n        return {\"assistantId\": settings.VAPI_COMPLAINT_ASSISTANT_ID}"
+    },
+    {
+      "name": "_complaint_handoff_tool",
+      "type": "function",
+      "file": "backend/app/services/vapi_agent_config.py",
+      "start_line": 1168,
+      "end_line": 1184,
+      "content": "backend\\app\\services\\vapi_agent_config.py:_complaint_handoff_tool()\ndef _complaint_handoff_tool(french_assistant_id: str) -> dict:\n    \"\"\"Gated handoff to the dedicated French complaint assistant. No squad required \u2014 targets a saved\n    assistantId directly and carries full context so the French assistant continues, not restarts.\"\"\"\n    return {\n        \"type\": \"handoff\",\n        \"destinations\": [\n            {\n                \"type\": \"assistant\",\n                \"assistantId\": french_assistant_id,\n                \"description\": (\n                    \"Transfer the call to the French-speaking maintenance assistant. Use this the instant \"\n                    \"you determine the caller is speaking French. Do NOT use it for English callers.\"\n                ),\n                \"contextEngineeringPlan\": {\"type\": \"all\"},\n            }\n        ],\n    }"
+    },
+    {
+      "name": "_complaint_assistant_shell",
+      "type": "function",
+      "file": "backend/app/services/vapi_agent_config.py",
+      "start_line": 1187,
+      "end_line": 1220,
+      "content": "backend\\app\\services\\vapi_agent_config.py:_complaint_assistant_shell()\ndef _complaint_assistant_shell(name: str, system_prompt: str, tools: list, first_message,\n                               first_message_mode: str, transcriber: dict) -> dict:\n    return {\n        \"name\": name,\n        \"first_message\": first_message,\n        \"voicemail_message\": \"Please call back to log your maintenance request. / Veuillez rappeler pour signaler votre demande.\",\n        \"end_call_message\": \"Thank you. Have a great day. / Merci. Bonne journ\u00e9e.\",\n        \"end_call_phrases\": [\"goodbye\", \"au revoir\", \"talk to you soon\"],\n        \"background_sound\": \"office\",\n        \"first_message_mode\": first_message_mode,\n        \"transcriber\": transcriber,\n        \"voice\": VOICE_CONFIG,\n        \"model\": {\n            \"provider\": \"openai\",\n            \"model\": \"gpt-5.2-chat-latest\",\n            \"messages\": [{\"role\": \"system\", \"content\": system_prompt}],\n            \"maxTokens\": 300,\n            \"temperature\": 0.7,\n            \"tools\": tools,\n        },\n        # IMPORTANT: Complaint agent \u2192 /voice/webhook \u2192 handles tool-calls + end-of-call-report.\n        \"server_messages\": [\"end-of-call-report\", \"tool-calls\"],\n        \"client_messages\": [\n            \"conversation-update\", \"function-call\", \"hang\", \"model-output\",\n            \"speech-update\", \"status-update\", \"transcript\", \"tool-calls\",\n            \"user-interrupted\", \"voice-input\",\n        ],\n        \"start_speaking_plan\": {\n            \"waitSeconds\": 0.1,\n            \"transcriptionEndpointingPlan\": {\"onNumberSeconds\": 0.1},\n        },\n        \"stop_speaking_plan\": {\"numWords\": 5},\n        \"background_speech_denoising_plan\": {\"smartDenoisingPlan\": {\"enabled\": True}},\n    }"
+    },
+    {
+      "name": "build_complaint_config",
+      "type": "function",
+      "file": "backend/app/services/vapi_agent_config.py",
+      "start_line": 1223,
+      "end_line": 1241,
+      "content": "backend\\app\\services\\vapi_agent_config.py:build_complaint_config()\ndef build_complaint_config(backend_url: str = BACKEND_URL, french_assistant_id: str | None = None) -> dict:\n    \"\"\"Complaint agent (ENTRY assistant). When french_assistant_id is set, gains a gated handoff tool +\n    [French Routing] gate + bilingual opener so French callers are transferred to the dedicated French\n    complaint assistant; English behavior is unchanged.\"\"\"\n    tools = _alias_apirequest_tool_names(build_complaint_tools(backend_url, language=\"en\"))\n    system_prompt = COMPLAINT_SYSTEM_PROMPT\n    first_message = \"Hi, this is Alex \u2014 how can I help you today?\"\n    if french_assistant_id:\n        system_prompt += _COMPLAINT_FRENCH_ROUTING_BLOCK\n        tools = tools + [_complaint_handoff_tool(french_assistant_id)]\n        first_message = _COMPLAINT_GATE_FIRST_MESSAGE\n    return _complaint_assistant_shell(\n        name=\"Complaint Agent (Alex)\",\n        system_prompt=system_prompt,\n        tools=tools,\n        first_message=first_message,\n        first_message_mode=\"assistant-speaks-first\",\n        transcriber=COMPLAINT_TRANSCRIBER_CONFIG,\n    )"
+    },
+    {
+      "name": "build_complaint_tools",
+      "type": "function",
+      "file": "backend/app/services/vapi_agent_config.py",
+      "start_line": 906,
+      "end_line": 1082,
+      "content": "backend\\app\\services\\vapi_agent_config.py:build_complaint_tools()\ndef build_complaint_tools(backend_url: str, language: str = \"en\") -> list:\n    # `language` tags the verify call with the assistant's language so the backend can record\n    # the tenant's preference on their first verified call (entry/EN send \"en\", FR sends \"fr\").\n    return [\n        {\n            \"type\": \"apiRequest\",\n            \"name\": \"Verify_phone_number\",\n            \"function\": {\n                \"name\": \"api_request_tool\",\n                \"description\": \"Verifies the flat number the caller says by matching the caller's phone number.\",\n            },\n            \"url\": f\"{backend_url}/flats/verify-phone?phone_number={{{{customer.number}}}}&language={language}\",\n            \"method\": \"POST\",\n            \"body\": {\n                \"type\": \"object\",\n                \"required\": [\"flat_number\"],\n                \"properties\": {\n                    \"flat_number\": {\"type\": \"string\", \"description\": \"Flat number as a single string with no spaces. If the caller spelled it out (e.g. 's 2 0 1'), concatenate all characters: 'S201'. Always include the letter prefix.\", \"default\": \"\"},\n                },\n            },\n            # checking phrase is spoken by the model (bilingual + rotating) \u2014 see [System-Check Phrases]\n            \"messages\": [],\n            \"variableExtractionPlan\": {\n                \"schema\": {\n                    \"type\": \"object\",\n                    \"required\": [\"result\", \"status\", \"datetime\"],\n                    \"properties\": {\n                        \"result\": {\"type\": \"string\", \"description\": \"\"},\n                        \"status\": {\"type\": \"string\", \"description\": \"\"},\n                        \"datetime\": {\"type\": \"string\", \"description\": \"\"},\n                        \"property_group_id\": {\"type\": \"string\", \"description\": \"\"},\n                    },\n                }\n            },\n        },\n        {\n            \"type\": \"apiRequest\",\n            \"name\": \"check_availability\",\n         "
+    },
+    {
+      "name": "build_assistant_config",
+      "type": "function",
+      "file": "backend/app/services/vapi_agent_config.py",
+      "start_line": 700,
+      "end_line": 744,
+      "content": "backend\\app\\services\\vapi_agent_config.py:build_assistant_config()\ndef build_assistant_config() -> dict:\n    backend_url = BACKEND_URL\n    tools = _alias_apirequest_tool_names(build_tools(backend_url))\n\n    return {\n        \"name\": \"Complaint Intake Agent\",\n        \"first_message\": (\n            \"Hi, thanks for calling. This is Alex with the property management team \"\n            \"of leadpipe Real Estate. How can I help you today?\"\n        ),\n        \"voicemail_message\": \"Please call back\",\n        \"end_call_message\": \"Thank you\",\n        \"end_call_phrases\": [\"goodbye\", \"talk to you soon\"],\n        \"background_sound\": \"office\",\n        \"transcriber\": TRANSCRIBER_CONFIG,\n        \"voice\": VOICE_CONFIG,\n        \"model\": {\n            \"provider\": \"openai\",\n            \"model\": \"gpt-5.2-chat-latest\",\n            \"messages\": [{\"role\": \"system\", \"content\": SYSTEM_PROMPT}],\n            \"maxTokens\": 300,\n            \"temperature\": 0.7,\n            \"tools\": tools,\n        },\n        # IMPORTANT: Complaint agent \u2192 /voice/webhook \u2192 handles tool-calls + end-of-call-report.\n        \"server_messages\": [\"end-of-call-report\", \"tool-calls\"],\n        \"client_messages\": [\n            \"conversation-update\",\n            \"function-call\",\n            \"hang\",\n            \"model-output\",\n            \"speech-update\",\n            \"status-update\",\n            \"transcript\",\n            \"tool-calls\",\n            \"user-interrupted\",\n            \"voice-input\",\n        ],\n        \"start_speaking_plan\": {\n            \"waitSeconds\": 0.1,\n            \"transcriptionEndpointingPlan\": {\"onNumberSeconds\": 0.1},\n        },\n        \"stop_speaking_plan\": {\"numWords\": 2},\n        \"background_speech_denoising_plan\": {\"smartDenoisingPlan\": {\"enabled\": True}},\n    }"
+    }
+  ],
+  "sr-hmac": [
+    {
+      "name": "verifyJobberSignature",
+      "type": "function",
+      "file": "src/utils/hmac.ts",
+      "start_line": 3,
+      "end_line": 13,
+      "content": "src\\utils\\hmac.ts:verifyJobberSignature()\nexport function verifyJobberSignature(payload: string, signature: string, secret: string): boolean {\n  const computed = crypto.createHmac('sha256', secret).update(payload).digest('base64');\n  const computedBuf = Buffer.from(computed);\n  const signatureBuf = Buffer.from(signature);\n  if (computedBuf.length !== signatureBuf.length) return false;\n  try {\n    return crypto.timingSafeEqual(computedBuf, signatureBuf);\n  } catch {\n    return false;\n  }\n}"
+    },
+    {
+      "name": "handleJobberWebhook",
+      "type": "function",
+      "file": "src/handlers/jobberWebhookHandler.ts",
+      "start_line": 13,
+      "end_line": 64,
+      "content": "src\\handlers\\jobberWebhookHandler.ts:handleJobberWebhook()\nexport async function handleJobberWebhook(req: Request): Promise<void> {\n  if (!config.jobber.toSrEnabled) {\n    console.log('[Jobber Webhook] Direction B is disabled (JOBBER_TO_SR_ENABLED=false) \u2014 skipping');\n    return;\n  }\n\n  const rawBody   = (req as any).rawBody as Buffer | undefined;\n  // Jobber header name varies by SDK version\n  const signature = (\n    req.headers['x-jobber-hmac-sha256'] ??\n    req.headers['x-jobber-hmac-sha-256']\n  ) as string | undefined;\n\n  // HMAC verification \u2014 only enforced when secret is configured\n  if (config.jobber.webhookSecret) {\n    if (!signature) {\n      console.warn('[Jobber Webhook] Missing HMAC header \u2014 rejecting');\n      return;\n    }\n    if (!rawBody || !verifyJobberSignature(rawBody.toString(), signature, config.jobber.webhookSecret)) {\n      console.warn('[Jobber Webhook] Invalid HMAC signature \u2014 rejecting');\n      return;\n    }\n  }\n\n  const payload = req.body;\n\n  // Jobber payload: { data: { webHookEvent: { topic, itemId, accountId, occurredAt } } }\n  const event   = payload?.data?.webHookEvent ?? {};\n  const topic   = (event?.topic ?? '') as string;\n  const jobId   = (event?.itemId ?? '') as string;\n\n  console.log(`[Jobber Webhook] Event: ${topic} | itemId: ${jobId}`);\n\n  if (topic === 'JOB_CREATE') {\n    if (!jobId) {\n      console.warn('[Jobber Webhook] JOB_CREATE: no itemId in payload');\n      console.log(JSON.stringify(payload, null, 2));\n      return;\n    }\n\n    // Loop prevention: skip if this job was created by our SR\u2192Jobber direction\n    if (isJobberJobFromSR(jobId)) {\n      console.log(`[Jobber Webhook] Job ${jobId} was created by SR\u2192Jobber \u2014 skipping`);\n      return;\n    }\n\n    // Fetch full job + client data from Jobber API before creating SR lead\n    const jobData = await fetchJobForWebhook(jobId);\n    await createLeadFromJobberJob(jobId, jobData);\n  }\n}"
+    },
+    {
+      "name": "makeReq",
+      "type": "function",
+      "file": "src/tests/unit/jobberWebhookHandler.test.ts",
+      "start_line": 20,
+      "end_line": 22,
+      "content": "src\\tests\\unit\\jobberWebhookHandler.test.ts:makeReq()\nfunction makeReq(body: Record<string, unknown>): any {\n  return { body, headers: {}, rawBody: undefined };\n}"
+    },
+    {
+      "name": "PAYLOAD",
+      "type": "variable",
+      "file": "src/tests/unit/hmac.test.ts",
+      "start_line": 5,
+      "end_line": 5,
+      "content": "src\\tests\\unit\\hmac.test.ts:PAYLOAD\nconst PAYLOAD = '{\"webHookEvent\":\"JOB_CREATE\",\"itemId\":\"gid://jobber/Job/123\"}';"
+    },
+    {
+      "name": "baseLead",
+      "type": "object",
+      "file": "src/tests/unit/webhookHandler.test.ts",
+      "start_line": 63,
+      "end_line": 70,
+      "content": "src\\tests\\unit\\webhookHandler.test.ts:baseLead\nconst baseLead = {\n  id: 1001,\n  firstName: 'Jane',\n  lastName: 'Doe',\n  status: 'New Lead',\n  phonePrimary: '514-555-0001',\n  email: 'jane@example.com',\n};"
+    },
+    {
+      "name": "handleSalesRabbitWebhook",
+      "type": "function",
+      "file": "src/handlers/webhookHandler.ts",
+      "start_line": 41,
+      "end_line": 91,
+      "content": "src\\handlers\\webhookHandler.ts:handleSalesRabbitWebhook()\nexport async function handleSalesRabbitWebhook(payload: any): Promise<void> {\n  const lead: SRLead = payload?.data ?? payload;\n\n  // TODO: remove after confirming alternate phone field name (Step 0b)\n  console.log('[Debug] Contact fields:', JSON.stringify({\n    phonePrimary:   lead.phonePrimary,\n    phoneAlternate: (lead as any).phoneAlternate,\n    phone2:         (lead as any).phone2,\n    customFields:   lead.customFields,\n  }));\n\n  if (!lead?.id) {\n    console.warn('[Webhook] Payload has no lead id \u2014 skipping', JSON.stringify(payload).slice(0, 200));\n    return;\n  }\n\n  // SR API returns userId (not ownerId) on lead objects\n  const srUserId  = lead.userId ?? lead.ownerId;\n  const tenant    = resolveTenant(srUserId);\n  const franchise = tenant?.name ?? '';\n\n  const status       = lead.status?.trim() ?? '';\n  const cancelStatus = config.salesRabbit.cancelledStatus.trim();\n\n  const leadName = [lead.firstName, lead.lastName].filter(Boolean).join(' ') || '(unknown)';\n  console.log(`[Webhook] Lead ${lead.id} (${leadName}) \u2014 status: \"${status}\" \u2014 userId: ${srUserId ?? 'undefined'}${franchise ? ` \u2014 franchise: ${franchise}` : ' \u2014 franchise: (unresolved)'}`);\n\n  if (!tenant && srUserId) {\n    console.warn(`[Webhook] Lead ${lead.id} \u2014 userId ${srUserId} not matched to any franchise in tenants.json`);\n  }\n\n  // Explicit deletion event type (SR sends eventType/type/event field on delete webhooks)\n  const eventType = (payload?.eventType ?? payload?.type ?? payload?.event ?? '').toLowerCase();\n  if (eventType.includes('delet') || eventType.includes('remov')) {\n    console.log(`[Webhook] Deletion event \"${eventType}\" detected for lead ${lead.id} \u2014 triggering cancellation`);\n    await handleCancellation(lead, franchise);\n    return;\n  }\n\n  if (status === cancelStatus) {\n    await handleCancellation(lead, franchise);\n    return;\n  }\n\n  const existing = await findRowBySRId(lead.id);\n  if (existing) {\n    await handleUpdate(lea"
+    },
+    {
+      "name": "headers",
+      "type": "object",
+      "file": "src/tests/sr-deep.ts",
+      "start_line": 10,
+      "end_line": 10,
+      "content": "src\\tests\\sr-deep.ts:headers\nconst headers = { Authorization: `Bearer ${process.env.SALESRABBIT}` };"
+    },
+    {
+      "name": "sign",
+      "type": "function",
+      "file": "src/tests/unit/hmac.test.ts",
+      "start_line": 7,
+      "end_line": 9,
+      "content": "src\\tests\\unit\\hmac.test.ts:sign()\nfunction sign(body: string, secret = SECRET): string {\n  return crypto.createHmac('sha256', secret).update(body).digest('hex');\n}"
+    },
+    {
+      "name": "API_VERSION",
+      "type": "variable",
+      "file": "src/tests/jobber-introspect.ts",
+      "start_line": 14,
+      "end_line": 14,
+      "content": "src\\tests\\jobber-introspect.ts:API_VERSION\nconst API_VERSION = '2023-11-15';"
+    },
+    {
+      "name": "SR_WEBHOOK_PATHS",
+      "type": "variable",
+      "file": "src/index.ts",
+      "start_line": 33,
+      "end_line": 33,
+      "content": "src\\index.ts:SR_WEBHOOK_PATHS\nconst SR_WEBHOOK_PATHS = ['/webhook/salesrabbit', '/webhook'];"
+    }
+  ],
+  "sr-loop": [
+    {
+      "name": "markJobberJobCreatedFromSR",
+      "type": "function",
+      "file": "src/utils/loopPrevention.ts",
+      "start_line": 11,
+      "end_line": 15,
+      "content": "src\\utils\\loopPrevention.ts:markJobberJobCreatedFromSR()\nexport function markJobberJobCreatedFromSR(jobId: string): void {\n  const existing = pending.get(jobId);\n  if (existing) clearTimeout(existing);\n  pending.set(jobId, setTimeout(() => pending.delete(jobId), 60_000));\n}"
+    },
+    {
+      "name": "pollOnce",
+      "type": "function",
+      "file": "src/services/pollingService.ts",
+      "start_line": 67,
+      "end_line": 161,
+      "content": "src\\services\\pollingService.ts:pollOnce()\nasync function pollOnce(): Promise<void> {\n  const checkFrom  = lastCheckTime;\n  const checkStart = new Date();\n\n  console.log(`[Poll] Checking for changes since ${checkFrom.toISOString()}`);\n\n  let leads: any[];\n  try {\n    leads = await fetchLeadsSince(checkFrom);\n  } catch (err: any) {\n    console.error('[Poll] Failed to fetch leads:', err.message);\n    return;\n  }\n\n  const cancelledStatus = config.salesRabbit.cancelledStatus.trim();\n  let processed = 0;\n\n  for (const lead of leads) {\n    const dateCreated    = lead.dateCreated    ? new Date(lead.dateCreated)    : null;\n    const statusModified = lead.statusModified ? new Date(lead.statusModified) : null;\n    const dateModified   = lead.dateModified   ? new Date(lead.dateModified)   : null;\n    const status         = (lead.status ?? '').trim();\n\n    const isNew       = dateCreated    && dateCreated    > checkFrom;\n    const isCancelled = statusModified && statusModified > checkFrom && status === cancelledStatus;\n\n    let shouldProcess = false;\n\n    if (isNew) {\n      shouldProcess = true;\n      const leadName = [lead.firstName, lead.lastName].filter(Boolean).join(' ') || '(unknown)';\n      console.log(`[Poll] New lead \u2192 ${lead.id} (${leadName}) (created ${dateCreated!.toISOString()})`);\n    } else if (isCancelled) {\n      shouldProcess = true;\n      const leadName = [lead.firstName, lead.lastName].filter(Boolean).join(' ') || '(unknown)';\n      console.log(`[Poll] Cancellation \u2192 Lead ${lead.id} (${leadName}) (statusModified ${statusModified!.toISOString()})`);\n    } else if (dateModified && dateModified > checkFrom) {\n      const inSheets = await findRowBySRId(lead.id);\n      if (inSheets) {\n        shouldProcess = true;\n        const leadName = [lead.firstName, lead.lastName].filter(Boolean).join(' ') || '(unknown)';\n        console.log(`[Poll] Field update \u2192 Lead ${lead.id} (${leadName}) (modified ${dateModified.toISOString()})`);\n      }\n    }\n\n    if (shouldProcess) {"
+    },
+    {
+      "name": "handleNew",
+      "type": "function",
+      "file": "src/handlers/webhookHandler.ts",
+      "start_line": 113,
+      "end_line": 190,
+      "content": "src\\handlers\\webhookHandler.ts:handleNew()\nasync function handleNew(lead: SRLead, franchise: string): Promise<void> {\n  const leadName = [lead.firstName, lead.lastName].filter(Boolean).join(' ') || '(unknown)';\n  console.log(`[New] Creating records for lead ${lead.id} (${leadName})`);\n\n  const services = parseServicesFromFields(lead.customFields);\n  const rowData: RowData = buildLeadToRowData(lead, services, 'Pending', 'Created', franchise);\n\n  let jobberClientId = '';\n  let jobberJobId    = '';\n\n  const { ok: isComplete, reason: skipReason } = isLeadComplete(lead);\n  if (!isComplete) {\n    console.log(`[New] Lead ${lead.id} \u2014 Jobber job not created: ${skipReason}`);\n  } else if (isJobberConfigured()) {\n    try {\n      // Duplicate detection: SR ID \u2192 email \u2192 phone\n      const existingClient = await findExistingClient(lead);\n      let propertyId: string | undefined;\n\n      if (existingClient) {\n        jobberClientId = existingClient.id;\n        propertyId     = existingClient.propertyId;\n        await updateClient(existingClient.id, lead);\n        console.log(`[Jobber] Found existing client: ${existingClient.id}`);\n      } else {\n        const client = await createClient(lead);\n        jobberClientId = client.id;\n        propertyId     = client.propertyId;\n        if (!propertyId) {\n          propertyId = await createProperty(client.id, lead) ?? undefined;\n          console.log(`[Jobber] Property created: ${propertyId}`);\n        }\n        console.log(`[Jobber] Client created: ${client.id} (propertyId: ${propertyId ?? 'none'})`);\n      }\n\n      if (propertyId) {\n        const jobTimes = buildJobStartEnd(lead.customFields);\n        const job = await createJob(propertyId, lead, services, jobTimes?.startAt, jobTimes?.endAt);\n        jobberJobId = job.id;\n        markJobberJobCreatedFromSR(job.id);\n        console.log(`[Jobber] Job created: ${job.id} (#${job.jobNumber})`);\n      }\n    } catch (err: any) {\n      const skipCodes = ['JOBBER_NOT_CONFIGURED', 'JOBBER_TOKEN_E"
+    },
+    {
+      "name": "makeReq",
+      "type": "function",
+      "file": "src/tests/unit/jobberWebhookHandler.test.ts",
+      "start_line": 20,
+      "end_line": 22,
+      "content": "src\\tests\\unit\\jobberWebhookHandler.test.ts:makeReq()\nfunction makeReq(body: Record<string, unknown>): any {\n  return { body, headers: {}, rawBody: undefined };\n}"
+    },
+    {
+      "name": "upsertDashboard",
+      "type": "function",
+      "file": "src/services/salesDashboardService.ts",
+      "start_line": 322,
+      "end_line": 356,
+      "content": "src\\services\\salesDashboardService.ts:upsertDashboard()\nexport async function upsertDashboard(srId: string | number, row: DashboardRow): Promise<'updated' | 'appended'> {\n  const found          = await findDashboardRowBySRId(srId);\n  const oldSalesperson = found?.salesperson ?? '';\n\n  let result: 'updated' | 'appended';\n  if (found) {\n    await updateDashboardRow(found.rowNumber, row);\n    result = 'updated';\n  } else {\n    await appendDashboardRow(row);\n    result = 'appended';\n  }\n\n  const newSalesperson = String(row[DCol.SALESPERSON] ?? '').trim();\n\n  if (oldSalesperson && oldSalesperson !== newSalesperson) {\n    const oldTab = sanitizeTabName(oldSalesperson);\n    if (oldTab && _salespersonTabCache.has(oldTab)) {\n      await deleteFromTab(oldTab, _salespersonTabCache.get(oldTab)!, srId).catch((err: any) =>\n        console.error(`[Dashboard] Error removing lead ${srId} from old tab \"${oldTab}\":`, err.message)\n      );\n    }\n  }\n\n  if (newSalesperson) {\n    try {\n      const tabInfo = await ensureSalespersonTab(newSalesperson);\n      if (tabInfo) await upsertToTab(tabInfo.tabName, tabInfo.sheetId, srId, row);\n    } catch (err: any) {\n      console.error(`[Dashboard] Error writing to salesperson tab \"${newSalesperson}\":`, err.message);\n    }\n  }\n\n  return result;\n}"
+    },
+    {
+      "name": "ensureJobVisit",
+      "type": "function",
+      "file": "src/services/jobberService.ts",
+      "start_line": 486,
+      "end_line": 587,
+      "content": "src\\services\\jobberService.ts:ensureJobVisit()\nasync function ensureJobVisit(jobberJobId: string, startAt: string, endAt: string): Promise<void> {\n  console.log(`[Schedule] ensureJobVisit called \u2014 jobId=${jobberJobId} startAt=${startAt} endAt=${endAt}`);\n\n  if (!startAt || !endAt) {\n    console.error(`[Schedule] Skipping \u2014 startAt or endAt is empty (startAt=\"${startAt}\" endAt=\"${endAt}\")`);\n    return;\n  }\n\n  console.log(`[Schedule] Checking for existing visit on job ${jobberJobId}...`);\n  const visitsQuery = `\n    query JobVisits($jobId: EncodedId!) {\n      job(id: $jobId) {\n        visits(first: 1) { nodes { id startAt endAt } }\n      }\n    }`;\n\n  const jobData = await gql<{ job: { visits: { nodes: { id: string; startAt: string; endAt: string }[] } } }>(visitsQuery, { jobId: jobberJobId });\n  const existingVisit = jobData.job?.visits?.nodes?.[0];\n\n  if (!existingVisit) {\n    console.log(`[Schedule] No existing visit found \u2014 creating new visit`);\n\n    const createMutation = `\n      mutation VisitCreate($jobId: EncodedId!, $input: VisitCreateInput!) {\n        visitCreate(jobId: $jobId, input: $input) {\n          createdVisits { id startAt endAt }\n          userErrors { message path }\n        }\n      }`;\n\n    const result = await gql<{ visitCreate: { createdVisits: { id: string; startAt: string; endAt: string }[]; userErrors: any[] } }>(createMutation, {\n      jobId: jobberJobId,\n      input: {\n        visits: [{\n          schedule: {\n            startAt: toLocalDateTime(startAt),\n            endAt:   toLocalDateTime(endAt),\n          },\n        }],\n      },\n    });\n\n    if (result.visitCreate?.userErrors?.length) {\n      console.error(`[Schedule] visitCreate userErrors:`, JSON.stringify(result.visitCreate.userErrors, null, 2));\n    } else if (result.visitCreate?.createdVisits?.length) {\n      const v = result.visitCreate.createdVisits[0];\n      console.log(`[Schedule] Visit created successfully`);\n      console.log(`[Schedule]   Visit ID : ${v.id}`);\n      console.l"
+    },
+    {
+      "name": "handleUpdate",
+      "type": "function",
+      "file": "src/handlers/webhookHandler.ts",
+      "start_line": 194,
+      "end_line": 346,
+      "content": "src\\handlers\\webhookHandler.ts:handleUpdate()\nasync function handleUpdate(lead: SRLead, rowNumber: number, franchise: string): Promise<void> {\n  const leadName = [lead.firstName, lead.lastName].filter(Boolean).join(' ') || '(unknown)';\n  console.log(`[Update] Updating records for lead ${lead.id} (${leadName}) \u2014 row ${rowNumber}`);\n\n  const existingRow    = await getRow(rowNumber);\n  let jobberClientId = String(existingRow[Col.JobberClientId]   ?? '');\n  const jobberJobId    = String(existingRow[Col.JobberJobId]      ?? '');\n  const prevEventId    = String(existingRow[Col.CalendarEventIds] ?? '');\n  const prevApptDt     = String(existingRow[Col.AppointmentDt]    ?? '');\n\n  const services    = parseServicesFromFields(lead.customFields);\n  const newApptDt   = buildAppointmentDt(lead.customFields);\n\n  let activeJobberJobId = jobberJobId;\n\n  if (isJobberConfigured()) {\n    try {\n      if (jobberClientId) {\n        await updateClient(jobberClientId, lead);\n      }\n\n      if (jobberJobId) {\n        // Always pass current times so ensureJobVisit can create a missing visit,\n        // or reschedule if times changed. ensureJobVisit skips the call if times are unchanged.\n        const jobTimes = buildJobStartEnd(lead.customFields);\n        await updateJob(jobberJobId, lead, services, jobTimes?.startAt, jobTimes?.endAt);\n      } else {\n        const { ok: isComplete, reason: skipReason } = isLeadComplete(lead);\n        if (!isComplete) {\n          console.log(`[Update] Lead ${lead.id} \u2014 job not yet created: ${skipReason}`);\n        } else if (!jobberClientId) {\n          // Lead is now complete but was never pushed to Jobber \u2014 create client + property + job\n          const existingClient = await findExistingClient(lead);\n          let propertyId: string | undefined;\n\n          if (existingClient) {\n            jobberClientId = existingClient.id;\n            propertyId     = existingClient.propertyId;\n            await updateClient(existingClient.id, lead);\n            console.l"
+    },
+    {
+      "name": "createClient",
+      "type": "function",
+      "file": "src/services/jobberService.ts",
+      "start_line": 214,
+      "end_line": 258,
+      "content": "src\\services\\jobberService.ts:createClient()\nexport async function createClient(lead: SRLead): Promise<JobberClient> {\n  const customFields = config.jobber.srCustomFieldId\n    ? [{ id: config.jobber.srCustomFieldId, valueText: String(lead.id) }]\n    : [];\n\n  const mutation = `\n    mutation ClientCreate($input: ClientCreateInput!) {\n      clientCreate(input: $input) {\n        client {\n          id firstName lastName\n          clientProperties { nodes { id } }\n        }\n        userErrors { message path }\n      }\n    }`;\n\n  const addr         = buildAddress(lead);\n  const primaryPhone = normalizePhone(lead.phonePrimary);\n  const altPhone     = normalizePhone(lead.phoneAlternate);\n  const phones = [\n    ...(primaryPhone ? [{ number: primaryPhone, primary: true  }] : []),\n    ...(altPhone     ? [{ number: altPhone,     primary: false }] : []),\n  ];\n\n  const input: any = {\n    firstName: lead.firstName  || 'Ghost',\n    lastName:  lead.lastName   || `(SR-${lead.id})`,\n    ...(lead.email      && { emails: [{ address: lead.email, primary: true }] }),\n    ...(phones.length   && { phones }),\n    ...(addr            && { billingAddress: addr }),\n    ...(customFields.length && { customFields }),\n  };\n\n  const data = await gql<{ clientCreate: { client: any; userErrors: any[] } }>(mutation, { input });\n  if (data.clientCreate.userErrors?.length) {\n    throw new Error(`Jobber clientCreate errors: ${JSON.stringify(data.clientCreate.userErrors)}`);\n  }\n  const c = data.clientCreate.client;\n  return {\n    id:         c.id,\n    firstName:  c.firstName,\n    lastName:   c.lastName,\n    propertyId: c.clientProperties?.nodes?.[0]?.id,\n  };\n}"
+    },
+    {
+      "name": "findExistingClient",
+      "type": "function",
+      "file": "src/services/jobberService.ts",
+      "start_line": 176,
+      "end_line": 178,
+      "content": "src\\services\\jobberService.ts:findExistingClient()\nexport async function findExistingClient(lead: SRLead): Promise<JobberClient | null> {\n  return findClientBySRId(lead.id);\n}"
+    },
+    {
+      "name": "main",
+      "type": "function",
+      "file": "src/tests/sr-deep.ts",
+      "start_line": 17,
+      "end_line": 84,
+      "content": "src\\tests\\sr-deep.ts:main()\nasync function main() {\n  console.log('\\n\u2500\u2500 SalesRabbit Deep Probe \u2500\u2500\\n');\n\n  // 1. Full structure of a single lead\n  console.log('1. Single lead full structure:');\n  try {\n    const list = await get('/leads', { limit: 1 });\n    const lead = list.data?.data?.[0];\n    if (lead) {\n      console.log(JSON.stringify(lead, null, 2));\n    }\n  } catch (e: any) { console.error('  ERROR:', e?.response?.data ?? e.message); }\n\n  // 2. Try all status-related endpoints\n  console.log('\\n2. Status endpoints:');\n  const statusPaths = ['/statuses', '/leadStatuses', '/lead-statuses', '/contractStatuses', '/contract/statuses'];\n  for (const p of statusPaths) {\n    try {\n      const r = await get(p);\n      console.log(`  ${p} \u2192 HTTP ${r.status}:`, JSON.stringify(r.data).slice(0, 300));\n    } catch (e: any) {\n      console.log(`  ${p} \u2192 HTTP ${e?.response?.status ?? 'ERR'}`);\n    }\n  }\n\n  // 3. Webhook endpoints\n  console.log('\\n3. Webhook endpoints:');\n  const webhookPaths = ['/webhooks', '/webhook', '/v2/webhooks', '/api/webhooks'];\n  for (const p of webhookPaths) {\n    try {\n      const r = await get(p);\n      console.log(`  GET ${p} \u2192 HTTP ${r.status}:`, JSON.stringify(r.data).slice(0, 200));\n    } catch (e: any) {\n      console.log(`  GET ${p} \u2192 HTTP ${e?.response?.status ?? 'ERR'}`, e?.response?.data ? JSON.stringify(e.response.data).slice(0, 100) : '');\n    }\n  }\n\n  // 4. Try to POST to webhooks to register one (just to see the response)\n  console.log('\\n4. POST /webhooks (dry run \u2014 expect 400 with schema info):');\n  try {\n    const r = await axios.post(`${base}/webhooks`, {}, { headers });\n    console.log(`  \u2192 HTTP ${r.status}:`, JSON.stringify(r.data).slice(0, 300));\n  } catch (e: any) {\n    console.log(`  \u2192 HTTP ${e?.response?.status}:`, JSON.stringify(e?.response?.data).slice(0, 300));\n  }\n\n  // 5. Check available endpoints via OPTIONS or discovery\n  console.log('\\n5. Available top-level endpoints:');\n  const discoverPaths = ['/', '/api', '/v1', '/v"
+    }
+  ],
+  "sr-slot": [
+    {
+      "name": "calcRoundedDuration",
+      "type": "function",
+      "file": "src/utils/slotCalculator.ts",
+      "start_line": 5,
+      "end_line": 8,
+      "content": "src\\utils\\slotCalculator.ts:calcRoundedDuration()\nexport function calcRoundedDuration(durationHours: number): number {\n  if (durationHours <= 0 || durationHours > 8) return 0;\n  return Math.ceil(durationHours / 2) * 2;\n}"
+    },
+    {
+      "name": "parseDuration",
+      "type": "function",
+      "file": "src/handlers/webhookHandler.ts",
+      "start_line": 529,
+      "end_line": 554,
+      "content": "src\\handlers\\webhookHandler.ts:parseDuration()\nfunction parseDuration(customFields?: Record<string, string>): number {\n  const timeStart  = customFields?.timeStart  ?? '';\n  const timeFinish = customFields?.timeFinish ?? '';\n  if (!timeStart || !timeFinish) return 0;\n\n  const toMins = (t: string): number => {\n    const m = normalizeTime(t).match(/^(\\d{2}):(\\d{2})/);\n    return m ? parseInt(m[1]) * 60 + parseInt(m[2]) : 0;\n  };\n\n  let startMins  = toMins(timeStart);\n  let finishMins = toMins(timeFinish);\n  const wrapped = finishMins <= startMins;\n  if (wrapped) finishMins += 24 * 60;\n  const duration = (finishMins - startMins) / 60;\n\n  if (wrapped) {\n    console.warn(\n      `[Calendar] timeFinish \"${timeFinish}\" is before timeStart \"${timeStart}\" \u2014 ` +\n      `midnight-wrap applied, duration = ${duration}h. ` +\n      `If this is wrong data in SR, fix the timeFinish field on the lead.`\n    );\n  }\n\n  return duration;\n}"
+    },
+    {
+      "name": "PORT",
+      "type": "variable",
+      "file": "src/tests/jobber-auth.ts",
+      "start_line": 27,
+      "end_line": 27,
+      "content": "src\\tests\\jobber-auth.ts:PORT\nconst PORT          = 3001;"
+    },
+    {
+      "name": "createCalendarAppointment",
+      "type": "function",
+      "file": "src/handlers/webhookHandler.ts",
+      "start_line": 407,
+      "end_line": 445,
+      "content": "src\\handlers\\webhookHandler.ts:createCalendarAppointment()\nasync function createCalendarAppointment(lead: SRLead): Promise<{\n  bookedHours: number; eventId: string; appointmentDt: string;\n}> {\n  const apptDt      = buildAppointmentDt(lead.customFields);\n  const actualHours = parseDuration(lead.customFields);\n\n  if (!apptDt || actualHours <= 0) {\n    return { bookedHours: 0, eventId: '', appointmentDt: '' };\n  }\n\n  const rounded = calcRoundedDuration(actualHours);\n  if (rounded === 0) {\n    const msg = `[Calendar] Lead ${lead.id} duration ${actualHours}h exceeds 8h cap \u2014 skipping calendar event`;\n    console.error(msg);\n    return { bookedHours: 0, eventId: '', appointmentDt: apptDt };\n  }\n\n  const apptStart = parseApptDatetime(apptDt);\n  if (isNaN(apptStart.getTime())) {\n    return { bookedHours: 0, eventId: '', appointmentDt: '' };\n  }\n\n  const name     = [lead.firstName, lead.lastName].filter(Boolean).join(' ');\n  const services   = parseServicesFromFields(lead.customFields);\n  const title      = `${name}${services ? ` \u2014 ${services}` : ''}`;\n  const totalPrice = lead.customFields ? calcTotalPrice(lead.customFields) : 0;\n  const description =\n    `SR Lead ID: ${lead.id} | Duration: ${actualHours}h \u2192 booked: ${rounded}h` +\n    (totalPrice > 0 ? ` | Price: $${totalPrice.toFixed(2)}` : '');\n\n  try {\n    const eventId = await createAppointment(apptStart, rounded, title, description);\n    console.log(`[Calendar] Appointment created (${rounded}h) for lead ${lead.id}: ${eventId}`);\n    return { bookedHours: rounded, eventId, appointmentDt: apptDt };\n  } catch (err: any) {\n    console.error('[Calendar] Error creating appointment:', err.message);\n    return { bookedHours: 0, eventId: '', appointmentDt: apptDt };\n  }\n}"
+    },
+    {
+      "name": "refreshToken",
+      "type": "variable",
+      "file": "src/services/jobberService.ts",
+      "start_line": 32,
+      "end_line": 32,
+      "content": "src\\services\\jobberService.ts:refreshToken\nlet refreshToken = initial.refreshToken;"
+    },
+    {
+      "name": "accessToken",
+      "type": "variable",
+      "file": "src/services/jobberService.ts",
+      "start_line": 31,
+      "end_line": 31,
+      "content": "src\\services\\jobberService.ts:accessToken\nlet accessToken  = initial.accessToken;"
+    },
+    {
+      "name": "buildJobStartEnd",
+      "type": "function",
+      "file": "src/handlers/webhookHandler.ts",
+      "start_line": 496,
+      "end_line": 511,
+      "content": "src\\handlers\\webhookHandler.ts:buildJobStartEnd()\nfunction buildJobStartEnd(customFields?: Record<string, string>): { startAt: string; endAt: string } | null {\n  const rawDate    = customFields?.dateRdv    ?? '';\n  const rawStart   = customFields?.timeStart  ?? '';\n  const rawFinish  = customFields?.timeFinish ?? '';\n  if (!rawDate || !rawStart || !rawFinish) return null;\n  // SR can send times as \"09:00\", \"09:00:00\", \"09:0:27+05:30\" \u2014 normalize then take HH:MM\n  const timeStart  = normalizeTime(rawStart).slice(0, 5);\n  const timeFinish = normalizeTime(rawFinish).slice(0, 5);\n  if (timeStart.length < 5 || timeFinish.length < 5) return null;\n  const date   = normalizeDate(rawDate);\n  const offset = getEasternOffset(date);\n  return {\n    startAt: `${date}T${timeStart}:00${offset}`,\n    endAt:   `${date}T${timeFinish}:00${offset}`,\n  };\n}"
+    },
+    {
+      "name": "ensureJobVisit",
+      "type": "function",
+      "file": "src/services/jobberService.ts",
+      "start_line": 486,
+      "end_line": 587,
+      "content": "src\\services\\jobberService.ts:ensureJobVisit()\nasync function ensureJobVisit(jobberJobId: string, startAt: string, endAt: string): Promise<void> {\n  console.log(`[Schedule] ensureJobVisit called \u2014 jobId=${jobberJobId} startAt=${startAt} endAt=${endAt}`);\n\n  if (!startAt || !endAt) {\n    console.error(`[Schedule] Skipping \u2014 startAt or endAt is empty (startAt=\"${startAt}\" endAt=\"${endAt}\")`);\n    return;\n  }\n\n  console.log(`[Schedule] Checking for existing visit on job ${jobberJobId}...`);\n  const visitsQuery = `\n    query JobVisits($jobId: EncodedId!) {\n      job(id: $jobId) {\n        visits(first: 1) { nodes { id startAt endAt } }\n      }\n    }`;\n\n  const jobData = await gql<{ job: { visits: { nodes: { id: string; startAt: string; endAt: string }[] } } }>(visitsQuery, { jobId: jobberJobId });\n  const existingVisit = jobData.job?.visits?.nodes?.[0];\n\n  if (!existingVisit) {\n    console.log(`[Schedule] No existing visit found \u2014 creating new visit`);\n\n    const createMutation = `\n      mutation VisitCreate($jobId: EncodedId!, $input: VisitCreateInput!) {\n        visitCreate(jobId: $jobId, input: $input) {\n          createdVisits { id startAt endAt }\n          userErrors { message path }\n        }\n      }`;\n\n    const result = await gql<{ visitCreate: { createdVisits: { id: string; startAt: string; endAt: string }[]; userErrors: any[] } }>(createMutation, {\n      jobId: jobberJobId,\n      input: {\n        visits: [{\n          schedule: {\n            startAt: toLocalDateTime(startAt),\n            endAt:   toLocalDateTime(endAt),\n          },\n        }],\n      },\n    });\n\n    if (result.visitCreate?.userErrors?.length) {\n      console.error(`[Schedule] visitCreate userErrors:`, JSON.stringify(result.visitCreate.userErrors, null, 2));\n    } else if (result.visitCreate?.createdVisits?.length) {\n      const v = result.visitCreate.createdVisits[0];\n      console.log(`[Schedule] Visit created successfully`);\n      console.log(`[Schedule]   Visit ID : ${v.id}`);\n      console.l"
+    },
+    {
+      "name": "deleteJob",
+      "type": "function",
+      "file": "src/services/jobberService.ts",
+      "start_line": 594,
+      "end_line": 610,
+      "content": "src\\services\\jobberService.ts:deleteJob()\nexport async function deleteJob(jobberJobId: string): Promise<void> {\n  const mutation = `\n    mutation JobClose($jobId: EncodedId!, $input: JobCloseInput!) {\n      jobClose(jobId: $jobId, input: $input) {\n        job { id }\n        userErrors { message path }\n      }\n    }`;\n\n  const data = await gql<{ jobClose: { userErrors: any[] } }>(mutation, {\n    jobId: jobberJobId,\n    input: { modifyIncompleteVisitsBy: 'DESTROY_ALL' },\n  });\n  if (data.jobClose?.userErrors?.length) {\n    console.warn('[Jobber] jobClose warnings:', data.jobClose.userErrors);\n  }\n}"
+    },
+    {
+      "name": "API_VERSION",
+      "type": "variable",
+      "file": "src/tests/jobber-introspect.ts",
+      "start_line": 14,
+      "end_line": 14,
+      "content": "src\\tests\\jobber-introspect.ts:API_VERSION\nconst API_VERSION = '2023-11-15';"
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "receipt": {
+    "order_id": "sr-slot",
+    "menu": "eager",
+    "compacted_at_turn": 0,
+    "model": "gemma-4-31b",
+    "input_tokens": 5425,
+    "output_tokens": 84,
+    "turns": 2,
+    "tool_calls": 1,
+    "found_expected_file": true,
+    "cited_paths": [
+      "src/utils/slotCalculator.ts"
+    ],
+    "answer": "ANSWER: The rounding rule is implemented in the `calcRoundedDuration` function within `src/utils/slotCalculator.ts`, which rounds the duration up to the nearest even number of hours and returns 0 if the duration exceeds 8 hours.\nFILES: src/utils/slotCalculator.ts",
+    "wall_clock_seconds": 56.12,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 2630,
+        "completion_tokens": 22,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 8332
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 2795,
+        "completion_tokens": 62,
+        "tool_names": [],
+        "prompt_characters": 8956
+      }
+    ]
+  },
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a code navigation assistant working in a repository you cannot see.\nUse the provided tools to locate the code that answers the question.\nWork in small steps and call tools until you are confident.\nWhen you are certain, reply with a final message in exactly this shape:\nANSWER: <one or two sentences>\nFILES: <comma separated repository-relative paths you relied on>\nDo not emit FILES until you have actually inspected the code."
+    },
+    {
+      "role": "user",
+      "content": "A job duration in hours is turned into a booking length that is always an even number of hours and never exceeds a maximum. Where is that rounding rule implemented?\n\nRanked candidate code blocks retrieved for this issue (top 10, callable level):\n\n[1] src/utils/slotCalculator.ts:5-8 calcRoundedDuration (function)\nsrc\\utils\\slotCalculator.ts:calcRoundedDuration()\nexport function calcRoundedDuration(durationHours: number): number {\n  if (durationHours <= 0 || durationHours > 8) return 0;\n  return Math.ceil(durationHours / 2) * 2;\n}\n\n[2] src/handlers/webhookHandler.ts:529-554 parseDuration (function)\nsrc\\handlers\\webhookHandler.ts:parseDuration()\nfunction parseDuration(customFields?: Record<string, string>): number {\n  const timeStart  = customFields?.timeStart  ?? '';\n  const timeFinish = customFields?.timeFinish ?? '';\n  if (!timeStart || !timeFinish) return 0;\n\n  const toMins = (t: string): number => {\n    const m = normalizeTime(t).match(/^(\\d{2}):(\\d{2})/);\n    return m ? parseInt(m[1]) * 60 + parseInt(m[2]) : 0;\n  };\n\n  let startMins  = toMins(timeStart);\n  let finishMins = toMins(timeFinish);\n  const wrapped = finishMins <= startMins;\n  if (wrapped) finishMins += 24 * 60;\n  const duration = (finishMins - startMins) / 60;\n\n  if (wrapped) {\n    console.warn(\n      `[Calendar] timeFinish \"${timeFinish}\" is before timeStart \"${timeStart}\" \u2014 ` +\n      `midnight-wrap applied, duration = ${duration}h. ` +\n      `If this is wrong data in SR, fix the timeFinish field on the lead.`\n    );\n  }\n\n  return duration;\n}\n\n[3] src/tests/jobber-auth.ts:27-27 PORT (variable)\nsrc\\tests\\jobber-auth.ts:PORT\nconst PORT          = 3001;\n\n[4] src/handlers/webhookHandler.ts:407-445 createCalendarAppointment (function)\nsrc\\handlers\\webhookHandler.ts:createCalendarAppointment()\nasync function createCalendarAppointment(lead: SRLead): Promise<{\n  bookedHours: number; eventId: string; appointmentDt: string;\n}> {\n  const apptDt      = buildAppointmentDt(lead.customFields);\n  const actualHours = parseDuration(lead.customFields);\n\n  if (!apptDt || actualHours <= 0) {\n    return { bookedHours: 0, eventId: '', appointmentDt: '' };\n  }\n\n  const rounded = calcRoundedDuration(actualHours);\n  if (rounded === 0) {\n    const msg = `[Calendar] Lead ${lead.id} duration ${actualHours}h exceeds 8h cap \u2014 skipping calendar event`;\n    console.error(msg);\n    return { bookedHours: 0, eventId: '', appointmentDt: apptDt };\n  }\n\n  const apptStart = parseApptDatetime(apptDt);\n  if (isNaN(apptStart.getTime())) {\n    return { bookedHours: 0, eventId: '', appointmentDt: '' };\n  }\n\n  const name     = [lead.firstName, lead.lastName].filter(Boolean).join(' ');\n  const services   = parseServicesFromFields(lead.customFields);\n  const title      = `${name}${services ? ` \u2014 ${services}` : ''}`;\n  const totalPrice = lead.customFields ? calcTotalPrice(lead.customFields) : 0;\n  const description =\n    `SR Lead ID: ${lead.id} | Duration: ${actualHours}h \u2192 booked: ${rounded}h` +\n    (totalPrice > 0 ? ` | Price: $${totalPrice.toFixed(2)}` : '');\n\n  try {\n    const eventId = await createAppointment(apptStart, rounded, title, description);\n    console.log(`[Calendar] Appointment created (${rounded}h) for lead ${lead.id}: ${eventId}`);\n    return { bookedHours: rounded, eventId, appointmentDt: apptDt };\n  } catch (err: any) {\n    console.error('[Calendar] Error creating appointment:', err.message);\n    return { bookedHours: 0, eventId: '', appointmentDt: apptDt };\n  }\n}\n\n[5] src/services/jobberService.ts:32-32 refreshToken (variable)\nsrc\\services\\jobberService.ts:refreshToken\nlet refreshToken = initial.refreshToken;\n\n[6] src/services/jobberService.ts:31-31 accessToken (variable)\nsrc\\services\\jobberService.ts:accessToken\nlet accessToken  = initial.accessToken;\n\n[7] src/handlers/webhookHandler.ts:496-511 buildJobStartEnd (function)\nsrc\\handlers\\webhookHandler.ts:buildJobStartEnd()\nfunction buildJobStartEnd(customFields?: Record<string, string>): { startAt: string; endAt: string } | null {\n  const rawDate    = customFields?.dateRdv    ?? '';\n  const rawStart   = customFields?.timeStart  ?? '';\n  const rawFinish  = customFields?.timeFinish ?? '';\n  if (!rawDate || !rawStart || !rawFinish) return null;\n  // SR can send times as \"09:00\", \"09:00:00\", \"09:0:27+05:30\" \u2014 normalize then take HH:MM\n  const timeStart  = normalizeTime(rawStart).slice(0, 5);\n  const timeFinish = normalizeTime(rawFinish).slice(0, 5);\n  if (timeStart.length < 5 || timeFinish.length < 5) return null;\n  const date   = normalizeDate(rawDate);\n  const offset = getEasternOffset(date);\n  return {\n    startAt: `${date}T${timeStart}:00${offset}`,\n    endAt:   `${date}T${timeFinish}:00${offset}`,\n  };\n}\n\n[8] src/services/jobberService.ts:486-587 ensureJobVisit (function)\nsrc\\services\\jobberService.ts:ensureJobVisit()\nasync function ensureJobVisit(jobberJobId: string, startAt: string, endAt: string): Promise<void> {\n  console.log(`[Schedule] ensureJobVisit called \u2014 jobId=${jobberJobId} startAt=${startAt} endAt=${endAt}`);\n\n  if (!startAt || !endAt) {\n    console.error(`[Schedule] Skipping \u2014 startAt or endAt is empty (startAt=\"${startAt}\" endAt=\"${endAt}\")`);\n    return;\n  }\n\n  console.log(`[Schedule] Checking for existing visit on job ${jobberJobId}...`);\n  const visitsQuery = `\n    query JobVisits($jobId: EncodedId!) {\n      job(id: $jobId) {\n        visits(first: 1) { nodes { id startAt endAt } }\n      }\n    }`;\n\n  const jobData = await gql<{ job: { visits: { nodes: { id: string; startAt: string; endAt: string }[] } } }>(visitsQuery, { jobId: jobberJobId });\n  const existingVisit = jobData.job?.visits?.nodes?.[0];\n\n  if (!existingVisit) {\n    console.log(`[Schedule] No existing visit found \u2014 creating new visit`);\n\n    const createMutation = `\n      mutation VisitCreate($jobId: EncodedId!, $input: VisitCreateInput!) {\n        visitCreate(jobId: $jobId, input: $input) {\n          createdVisits { id startAt endAt }\n          userErrors { message path }\n        }\n      }`;\n\n    const result = await gql<{ visitCreate: { createdVisits: { id: string; startAt: string; endAt: string }[]; userErrors: any[] } }>(createMutation, {\n      jobId: jobberJobId,\n      input: {\n        visits: [{\n          schedule: {\n            startAt: toLocalDateTime(startAt),\n            endAt:   toLocalDateTime(endAt),\n          },\n        }],\n      },\n    });\n\n    if (result.visitCreate?.userErrors?.length) {\n      console.error(`[Schedule] visitCreate userErrors:`, JSON.stringify(result.visitCreate.userErrors, null, 2));\n    } else if (result.visitCreate?.createdVisits?.length) {\n      const v = result.visitCreate.createdVisits[0];\n      console.log(`[Schedule] Visit created successfully`);\n      console.log(`[Schedule]   Visit ID : ${v.id}`);\n      console.l\n\n[9] src/services/jobberService.ts:594-610 deleteJob (function)\nsrc\\services\\jobberService.ts:deleteJob()\nexport async function deleteJob(jobberJobId: string): Promise<void> {\n  const mutation = `\n    mutation JobClose($jobId: EncodedId!, $input: JobCloseInput!) {\n      jobClose(jobId: $jobId, input: $input) {\n        job { id }\n        userErrors { message path }\n      }\n    }`;\n\n  const data = await gql<{ jobClose: { userErrors: any[] } }>(mutation, {\n    jobId: jobberJobId,\n    input: { modifyIncompleteVisitsBy: 'DESTROY_ALL' },\n  });\n  if (data.jobClose?.userErrors?.length) {\n    console.warn('[Jobber] jobClose warnings:', data.jobClose.userErrors);\n  }\n}\n\n[10] src/tests/jobber-introspect.ts:14-14 API_VERSION (variable)\nsrc\\tests\\jobber-introspect.ts:API_VERSION\nconst API_VERSION = '2023-11-15';\n"
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [
+        {
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\": \"src/utils/slotCalculator.ts\"}"
+          },
+          "type": "function",
+          "id": "b87f49e8a"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "b87f49e8a",
+      "content": "src/utils/slotCalculator.ts lines 1-8 of 8\n1: /**\n2:  * Returns the rounded-up 2-hr-multiple duration, capped at 8.\n3:  * Returns 0 if the input is invalid (\u2264 0 or > 8).\n4:  */\n5: export function calcRoundedDuration(durationHours: number): number {\n6:   if (durationHours <= 0 || durationHours > 8) return 0;\n7:   return Math.ceil(durationHours / 2) * 2;\n8: }"
+    },
+    {
+      "role": "assistant",
+      "content": "ANSWER: The rounding rule is implemented in the `calcRoundedDuration` function within `src/utils/slotCalculator.ts`, which rounds the duration up to the nearest even number of hours and returns 0 if the duration exceeds 8 hours.\nFILES: src/utils/slotCalculator.ts"
+    }
+  ]
+}

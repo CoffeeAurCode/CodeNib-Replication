@@ -114,3 +114,119 @@ Note `bean_mill.py` exists because `codenib index` does not expose `--batch-size
 `--max-seq-length`, though `register_default_builders()` accepts both. It drives the
 identical compiler path the CLI uses. With CLI defaults, indexing SalesRabbit had not
 finished after 45 minutes; at batch size 4 it took 212 seconds.
+
+---
+
+# Part 2 — the paper's own arms
+
+Everything above swaps the **tool set**. The paper never does that: its arms share tools and
+differ only in **prompt history**. This part implements the paper's actual Q5 experiment so
+the 50–87% claim can be compared on equal terms.
+
+**`eager` and `compact` use the control's tools** — `grep` and `read_file`, nothing else. No
+MCP tools, so no tool-schema tax. CodeNib appears only *offline*, as the source of the
+frozen candidates.
+
+- `C₁₀` = top-10 embedding-ranked **L2** blocks, from
+  `search_semantic(query=issue, top_k=10, level="l2")`, computed **once** per task into
+  `candidates.json` and byte-identical across both arms. Nothing is retrieved during a run.
+- **eager**: history starts `[S, Q‖C₁₀]`, never rewritten.
+- **compact**: same start, then **one** deterministic rewrite to `[S, Q‖D]` after the first
+  successful read, where `D` = deduped read paths + latest read in full + the first **600
+  characters** of the latest assistant message. No summarizer.
+
+`Receipt.compacted_at_turn` records when the rewrite fired, so the policy is auditable.
+
+## All four arms, 8 tasks, 32 runs
+
+Per-task, as a percentage of the paired grep/read control:
+
+| task | repo | codenib (tool swap) | eager | compact |
+|------|------|--------------------:|------:|--------:|
+| `lp-phone` | Leadpipe | 66.3% | 114.1% | **47.3%** |
+| `lp-city` | Leadpipe | 85.2% | 114.7% | **78.7%** |
+| `lp-dberror` | Leadpipe | 13.9% | 15.4% | **11.6%** |
+| `lp-sms` | Leadpipe | 236.0% | 48.7% | **47.8%** |
+| `lp-decision` | Leadpipe | 77.9% | 62.9% | 62.9% |
+| `sr-hmac` | SalesRabbit | 410.1% | 157.0% | 139.1% |
+| `sr-loop` | SalesRabbit | 411.9% | **559.7%** | 139.7% |
+| `sr-slot` | SalesRabbit | 143.4% | 152.3% | 108.6% |
+
+| arm | total tokens | aggregate | median | mean turns | found |
+|-----|-------------:|----------:|-------:|-----------:|------:|
+| control (`grep` + `read_file`) | 98,153 | 100% | 100% | 5.4 | 7/8 |
+| codenib mcp (tool swap) | 97,659 | 99.5% | 114.3% | 2.6 | 8/8 |
+| eager | 70,366 | 71.7% | 114.4% | 2.4 | 8/8 |
+| **eager + compact** | **42,172** | **43.0%** | **70.8%** | 2.6 | **8/8** |
+
+**Compact wins: 43.0% of control tokens — a 57% saving — with no correctness cost.**
+Applying the paper's own selection rule (fewest tokens among arms meeting the quality
+margin) selects **compact**, exactly as the paper selects Compact for Gemma.
+
+## Split by repository — the finding that matters
+
+| | control tokens | codenib | eager | **compact** |
+|---|---:|---:|---:|---:|
+| **Leadpipe (249 files), 5 tasks** | 87,325 | 71.8% | 44.1% | **32.3%** |
+| **SalesRabbit (33 files), 3 tasks** | 10,828 | 323.0% | 294.4% | **129.3%** |
+
+**On Leadpipe, compact uses 32.3% of grep/read — a 67.7% saving — inside the paper's 50–87%
+band.** Eager (55.9% saving) is inside it too. Median compact on Leadpipe is 47.8%, a 52.2%
+saving, also inside.
+
+**On SalesRabbit every arm loses**, including the paper's schema-free ones (eager 294%).
+
+This partly **exonerates Part 1's result**. The obvious explanation for the tool swap costing
+4× on SalesRabbit was the ~875-token schema tax — but the paper's own arms carry no schema tax
+and still lose there. **The dominant variable is neither the tool set nor the delivery policy;
+it is whether the control agent's grep was going to succeed anyway.**
+
+## Retention, isolated
+
+Eager and compact receive identical candidates, so their direct contrast isolates the
+one-time rewrite:
+
+| scope | compact / eager |
+|-------|----------------:|
+| all 8 tasks | **59.9%** |
+| Leadpipe | 73.2% |
+| SalesRabbit | **43.9%** |
+
+`sr-loop` is the extreme case: eager spent **20,912** tokens over 4 turns re-sending a
+3,578-token `C₁₀` on every turn; compact spent **5,221** — **25% of eager**.
+
+The paper reports Compact/Eager at **27.9% for Gemma 4-12B**; I measure **59.9%** on
+`gemma-4-31b`. Same direction and same selection, roughly half the magnitude. With 8 tasks
+against their 100 snapshots, agreement on sign and arm selection is all I would claim.
+
+The paper's own caveat applies: **compaction is not universally good** — for Claude Haiku 4.5
+it *raised* tokens to 123.3% of eager. This is a Gemma result, not a general one.
+
+## Revised conclusion
+
+1. **The paper's mechanism reproduces** where discovery is expensive: 32.3% of grep/read on
+   Leadpipe, with 5/5 correctness against control's 4/5.
+2. **Tool substitution is the weaker way to use CodeNib.** Tool swap 99.5% vs compact 43.0%
+   — same retrieval engine, entirely different outcome. **How the evidence reaches the model
+   matters more than which tools the model holds.**
+3. **Repository scale gates everything.** Every arm loses on 33 files; every arm wins on 249.
+4. **The schema tax is real but secondary** — it explains part of the tool-swap penalty, not
+   the SalesRabbit penalty.
+
+Part 1's headline ("the tool swap costs 4×, the paper does not reproduce") was accurate about
+what it measured and **misleading as a summary of CodeNib**. The correct claim is narrower:
+*the delivery policy matters more than the tools, and both matter far less than whether grep
+was going to work anyway.*
+
+## Reproducing part 2
+
+```
+python candidate_tray.py --codenib <exe> --codenib-home <dir> --out candidates.json
+python cafe.py --menus eager,compact --candidates candidates.json --model gemma-4-31b --api-key-file <key>
+python tasting_notes.py results_*/receipts.json --out RESULTS_ALL_ARMS.md
+```
+
+Caveat carried from Part 1: `C₁₀` is 1.5k–4.2k tokens and eager re-charges it every turn.
+And on `lp-sms` the target file was **absent** from `C₁₀` — the full behavioral question is a
+worse embedding query than a distilled keyword one, though eager still halved the cost there.
+
