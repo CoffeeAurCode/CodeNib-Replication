@@ -1,0 +1,253 @@
+[
+  {
+    "order_id": "sr-hmac",
+    "menu": "filter",
+    "model": "gemma-4-31b",
+    "input_tokens": 3531,
+    "output_tokens": 140,
+    "turns": 3,
+    "tool_calls": 2,
+    "found_expected_file": true,
+    "cited_paths": [
+      "src/utils/hmac.ts",
+      "src/handlers/jobberWebhookHandler.ts"
+    ],
+    "answer": "ANSWER: The signature is checked in `src/utils/hmac.ts` within the `verifyJobberSignature` function, which is called by the Jobber webhook handler in `src/handlers/jobberWebhookHandler.ts`. The comparison is resistant to timing attacks because it uses `crypto.timingSafeEqual` to compare the computed HMAC buffer with the provided signature buffer.\n\nFILES: src/utils/hmac.ts, src/handlers/jobberWebhookHandler.ts",
+    "wall_clock_seconds": 5.11,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 307,
+        "completion_tokens": 17,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 676
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 1503,
+        "completion_tokens": 22,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 5169
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 1721,
+        "completion_tokens": 101,
+        "tool_names": [],
+        "prompt_characters": 5988
+      }
+    ]
+  },
+  {
+    "order_id": "sr-hmac",
+    "menu": "espresso",
+    "model": "gemma-4-31b",
+    "input_tokens": 14480,
+    "output_tokens": 215,
+    "turns": 3,
+    "tool_calls": 2,
+    "found_expected_file": true,
+    "cited_paths": [
+      "src/handlers/jobberWebhookHandler.ts",
+      "src/utils/hmac.ts"
+    ],
+    "answer": "The signature check for inbound Jobber webhook requests is performed in `src/handlers/jobberWebhookHandler.ts` within the `handleJobberWebhook` function, which calls the `verifyJobberSignature` utility function located in `src/utils/hmac.ts`.\n\nThe comparison is resistant to timing attacks because `verifyJobberSignature` uses `crypto.timingSafeEqual` to compare the computed HMAC buffer with the signature buffer provided in the request header.\n\nANSWER: The signature is checked in `src/handlers/jobberWebhookHandler.ts` via the `verifyJobberSignature` function in `src/utils/hmac.ts`, and it is resistant to timing attacks because it uses `crypto.timingSafeEqual`.\nFILES: src/handlers/jobberWebhookHandler.ts, src/utils/hmac.ts",
+    "wall_clock_seconds": 59.47,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 1182,
+        "completion_tokens": 19,
+        "tool_names": [
+          "search_semantic"
+        ],
+        "prompt_characters": 676
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 4518,
+        "completion_tokens": 20,
+        "tool_names": [
+          "search_bm25"
+        ],
+        "prompt_characters": 11209
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 8780,
+        "completion_tokens": 176,
+        "tool_names": [],
+        "prompt_characters": 24585
+      }
+    ]
+  },
+  {
+    "order_id": "sr-loop",
+    "menu": "filter",
+    "model": "gemma-4-31b",
+    "input_tokens": 3736,
+    "output_tokens": 140,
+    "turns": 3,
+    "tool_calls": 2,
+    "found_expected_file": true,
+    "cited_paths": [
+      "src/utils/loopPrevention.ts"
+    ],
+    "answer": "ANSWER: The system uses an in-memory deduplication map in `src/utils/loopPrevention.ts` to track records created by the SR\u2192Jobber direction. When a record is created in Jobber from SR, its ID is marked in this map for 60 seconds; if a Jobber webhook subsequently fires for that same ID, the system recognizes it as a loop and skips the creation process.\n\nFILES: src/utils/loopPrevention.ts",
+    "wall_clock_seconds": 32.95,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 309,
+        "completion_tokens": 22,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 683
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 1534,
+        "completion_tokens": 22,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 4907
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 1893,
+        "completion_tokens": 96,
+        "tool_names": [],
+        "prompt_characters": 6101
+      }
+    ]
+  },
+  {
+    "order_id": "sr-loop",
+    "menu": "espresso",
+    "model": "gemma-4-31b",
+    "input_tokens": 15388,
+    "output_tokens": 283,
+    "turns": 3,
+    "tool_calls": 2,
+    "found_expected_file": true,
+    "cited_paths": [
+      "src/utils/loopPrevention.ts"
+    ],
+    "answer": "To prevent records from bouncing back and forth in a bidirectional synchronization loop, the system uses a **loop prevention mechanism** implemented in `src/utils/loopPrevention.ts`.\n\nWhen a record (specifically a Jobber job) is created from SalesRabbit, the system calls `markJobberJobCreatedFromSR(jobId)`, which adds the `jobId` to a `pending` Map. This map acts as a temporary marker. When a webhook event is received from the external system, the system checks `isJobberJobFromSR(jobId)` to see if that ID is in the `pending` map; if it is, the system recognizes the change as one it initiated and ignores it to prevent a loop. These markers are automatically cleared after 60 seconds via a `setTimeout`.\n\nANSWER: The system uses a `pending` Map in `src/utils/loopPrevention.ts` to mark records created by the synchronization; when a record is created, it is added to this map, and subsequent updates for that record are ignored if they are still marked as \"pending\" (which expires after 60 seconds).\nFILES: src/utils/loopPrevention.ts",
+    "wall_clock_seconds": 30.6,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 1184,
+        "completion_tokens": 20,
+        "tool_names": [
+          "search_semantic"
+        ],
+        "prompt_characters": 683
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 4908,
+        "completion_tokens": 19,
+        "tool_names": [
+          "search_bm25"
+        ],
+        "prompt_characters": 13599
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 9296,
+        "completion_tokens": 244,
+        "tool_names": [],
+        "prompt_characters": 27018
+      }
+    ]
+  },
+  {
+    "order_id": "sr-slot",
+    "menu": "filter",
+    "model": "gemma-4-31b",
+    "input_tokens": 3561,
+    "output_tokens": 100,
+    "turns": 3,
+    "tool_calls": 2,
+    "found_expected_file": true,
+    "cited_paths": [
+      "src/utils/slotCalculator.ts"
+    ],
+    "answer": "ANSWER: The rounding rule is implemented in the `calcRoundedDuration` function within `src/utils/slotCalculator.ts`, which rounds the duration up to the nearest multiple of 2 and caps it at 8 hours.\nFILES: src/utils/slotCalculator.ts",
+    "wall_clock_seconds": 33.4,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 310,
+        "completion_tokens": 20,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 672
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 1543,
+        "completion_tokens": 22,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 5024
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 1708,
+        "completion_tokens": 58,
+        "tool_names": [],
+        "prompt_characters": 5648
+      }
+    ]
+  },
+  {
+    "order_id": "sr-slot",
+    "menu": "espresso",
+    "model": "gemma-4-31b",
+    "input_tokens": 5107,
+    "output_tokens": 139,
+    "turns": 2,
+    "tool_calls": 1,
+    "found_expected_file": true,
+    "cited_paths": [
+      "src/utils/slotCalculator.ts"
+    ],
+    "answer": "The rounding rule is implemented in the `calcRoundedDuration` function within the `src/utils/slotCalculator.ts` file. This function ensures the duration is an even number of hours by using `Math.ceil(durationHours / 2) * 2` and enforces a maximum limit of 8 hours (returning 0 if the duration exceeds 8).\n\nANSWER: The rounding rule is implemented in the `calcRoundedDuration` function in `src/utils/slotCalculator.ts`.\nFILES: src/utils/slotCalculator.ts",
+    "wall_clock_seconds": 28.23,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 1185,
+        "completion_tokens": 25,
+        "tool_names": [
+          "search_semantic"
+        ],
+        "prompt_characters": 672
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 3922,
+        "completion_tokens": 114,
+        "tool_names": [],
+        "prompt_characters": 9141
+      }
+    ]
+  }
+]

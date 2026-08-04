@@ -1,0 +1,587 @@
+[
+  {
+    "order_id": "lp-phone",
+    "menu": "filter",
+    "model": "gemma-4-31b",
+    "input_tokens": 8337,
+    "output_tokens": 319,
+    "turns": 4,
+    "tool_calls": 3,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/core/phone.py"
+    ],
+    "answer": "The conversion to E.164 format is performed in the `normalize_phone_e164` function located in `backend/app/core/phone.py`. \n\nThe function strips non-digit characters and handles specific cases:\n1. If the number starts with `00`, it is replaced with `+`.\n2. If the number starts with `+`, it keeps the `+` and appends the digits.\n3. If the number consists of exactly 10 digits, it is assumed to be a North American Numbering Plan (NANP) number and is prefixed with `+1`.\n4. Otherwise, it simply prefixes the digits with `+`.\n\nIf the resulting string does not match the E.164 regular expression (`^\\+[1-9]\\d{9,14}$`), the function returns `None`.\n\nANSWER: The conversion is done in `backend/app/core/phone.py` within the `normalize_phone_e164` function. If a number cannot be converted to a valid E.164 format, the function returns `None`.\nFILES: backend/app/core/phone.py",
+    "wall_clock_seconds": 12.34,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 344,
+        "completion_tokens": 23,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 701
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 2034,
+        "completion_tokens": 23,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 5126
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 2820,
+        "completion_tokens": 23,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 7554
+      },
+      {
+        "turn": 4,
+        "prompt_tokens": 3139,
+        "completion_tokens": 250,
+        "tool_names": [],
+        "prompt_characters": 8549
+      }
+    ]
+  },
+  {
+    "order_id": "lp-phone",
+    "menu": "espresso",
+    "model": "gemma-4-31b",
+    "input_tokens": 5525,
+    "output_tokens": 293,
+    "turns": 2,
+    "tool_calls": 1,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/core/phone.py",
+      "backend/app/schemas/tenant.py"
+    ],
+    "answer": "The conversion to E.164 format is handled by the `normalize_phone_e164` function located in `backend/app/core/phone.py`. This function strips non-digit characters and, if a 10-digit number is provided, assumes it is a North American Numbering Plan (NANP) number and prepends `+1`.\n\nIf a phone number cannot be converted (i.e., `normalize_phone_e164` returns `None`), the backend raises a `ValueError` with the message `\"Phone must be E.164 format, e.g. +16135551234\"`. This validation occurs within the `validate_phone` field validators of the `TenantCreate` and `TenantUpdate` schemas in `backend/app/schemas/tenant.py`.\n\nANSWER: The conversion is performed by `normalize_phone_e164` in `backend/app/core/phone.py`; if a number cannot be converted, a `ValueError` is raised in the `TenantCreate` or `TenantUpdate` schemas in `backend/app/schemas/tenant.py`.\nFILES: backend/app/core/phone.py, backend/app/schemas/tenant.py",
+    "wall_clock_seconds": 59.74,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 1219,
+        "completion_tokens": 23,
+        "tool_names": [
+          "search_semantic"
+        ],
+        "prompt_characters": 701
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 4306,
+        "completion_tokens": 270,
+        "tool_names": [],
+        "prompt_characters": 10658
+      }
+    ]
+  },
+  {
+    "order_id": "lp-city",
+    "menu": "filter",
+    "model": "gemma-4-31b",
+    "input_tokens": 7777,
+    "output_tokens": 383,
+    "turns": 4,
+    "tool_calls": 3,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/services/city_matching.py"
+    ],
+    "answer": "The backend matches typed or spoken city names against known cities using a hybrid similarity approach implemented in `backend/app/services/city_matching.py`. \n\nThe matching logic is primarily handled by the `similarity` function, which calculates a score based on the maximum of three different methods:\n1. **RapidFuzz**: Uses the `rapidfuzz.fuzz.ratio` for edit-distance matching.\n2. **Phonetic Matching**: Uses `jellyfish.metaphone` to handle sound-alike misspellings (especially useful for audio-to-text garble).\n3. **Difflib**: Uses `difflib.SequenceMatcher` as a fallback character-ratio check.\n\nAdditionally, the system uses a `_CITY_ALIASES` dictionary to handle common abbreviations (e.g., \"mtl\" $\\rightarrow$ \"montreal\") and a `normalize_place` function to standardize inputs (e.g., converting \"st.\" to \"saint\"). The `rank_candidates` function then uses these scores to decide whether to automatically accept a match, ask the user for confirmation, or declare no match based on predefined thresholds.\n\nANSWER: The backend matches city names in `backend/app/services/city_matching.py` using a hybrid similarity score that combines RapidFuzz, phonetic matching (via jellyfish Metaphone), and difflib, alongside a set of predefined city aliases.\nFILES: backend/app/services/city_matching.py",
+    "wall_clock_seconds": 39.24,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 313,
+        "completion_tokens": 21,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 691
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 1329,
+        "completion_tokens": 26,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 3995
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 1704,
+        "completion_tokens": 25,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 5298
+      },
+      {
+        "turn": 4,
+        "prompt_tokens": 4431,
+        "completion_tokens": 311,
+        "tool_names": [],
+        "prompt_characters": 13325
+      }
+    ]
+  },
+  {
+    "order_id": "lp-city",
+    "menu": "espresso",
+    "model": "gemma-4-31b",
+    "input_tokens": 6623,
+    "output_tokens": 372,
+    "turns": 2,
+    "tool_calls": 1,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/services/city_matching.py"
+    ],
+    "answer": "The backend matches typed city names against known cities using a hybrid scoring system located in `backend/app/services/city_matching.py`. \n\nThe matching process involves several layers:\n1.  **Normalization**: The `normalize_place` function handles accents, case-insensitivity, and expands common abbreviations (e.g., \"St.\" to \"saint\", \"Ste.\" to \"sainte\").\n2.  **Direct Matching**: The `city_matches` function first checks for substring matches and looks up known aliases in a `_CITY_ALIASES` dictionary (e.g., \"mtl\" for \"Montreal\").\n3.  **Fuzzy Scoring**: If direct matches fail, the `similarity` function calculates a score using the maximum of three methods:\n    *   **RapidFuzz**: For fast string similarity.\n    *   **Phonetic Matching**: Using a Metaphone-based encoder (`_phonetic_ratio`) to catch sound-alike misspellings.\n    *   **Difflib**: Using `SequenceMatcher` for edit-distance ratios.\n4.  **Ranking**: The `rank_candidates` function uses these scores to decide whether to `AUTO_ACCEPT` a clear winner, `CONFIRM` a small group of similar candidates, or return `NO_MATCH`.\n\nANSWER: The backend performs fuzzy city matching in `backend/app/services/city_matching.py`, using a combination of normalization, alias lookups, and a hybrid similarity score that combines RapidFuzz, phonetic (Metaphone) encoding, and `difflib.SequenceMatcher`.\nFILES: backend/app/services/city_matching.py",
+    "wall_clock_seconds": 24.99,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 1188,
+        "completion_tokens": 21,
+        "tool_names": [
+          "search_semantic"
+        ],
+        "prompt_characters": 691
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 5435,
+        "completion_tokens": 351,
+        "tool_names": [],
+        "prompt_characters": 14424
+      }
+    ]
+  },
+  {
+    "order_id": "lp-dberror",
+    "menu": "filter",
+    "model": "gemma-4-31b",
+    "input_tokens": 47276,
+    "output_tokens": 411,
+    "turns": 16,
+    "tool_calls": 16,
+    "found_expected_file": false,
+    "cited_paths": [],
+    "answer": "",
+    "wall_clock_seconds": 221.75,
+    "stopped_because": "turn_cap",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 304,
+        "completion_tokens": 21,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 662
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 1475,
+        "completion_tokens": 21,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 4415
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 1508,
+        "completion_tokens": 22,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 4698
+      },
+      {
+        "turn": 4,
+        "prompt_tokens": 2390,
+        "completion_tokens": 22,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 7845
+      },
+      {
+        "turn": 5,
+        "prompt_tokens": 2424,
+        "completion_tokens": 27,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 8118
+      },
+      {
+        "turn": 6,
+        "prompt_tokens": 2463,
+        "completion_tokens": 39,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 8408
+      },
+      {
+        "turn": 7,
+        "prompt_tokens": 2514,
+        "completion_tokens": 29,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 8734
+      },
+      {
+        "turn": 8,
+        "prompt_tokens": 2555,
+        "completion_tokens": 20,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 9023
+      },
+      {
+        "turn": 9,
+        "prompt_tokens": 3185,
+        "completion_tokens": 27,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 11187
+      },
+      {
+        "turn": 10,
+        "prompt_tokens": 3224,
+        "completion_tokens": 21,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 11480
+      },
+      {
+        "turn": 11,
+        "prompt_tokens": 3257,
+        "completion_tokens": 19,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 11751
+      },
+      {
+        "turn": 12,
+        "prompt_tokens": 3329,
+        "completion_tokens": 21,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 12130
+      },
+      {
+        "turn": 13,
+        "prompt_tokens": 4108,
+        "completion_tokens": 24,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 14538
+      },
+      {
+        "turn": 14,
+        "prompt_tokens": 4144,
+        "completion_tokens": 29,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 14836
+      },
+      {
+        "turn": 15,
+        "prompt_tokens": 4662,
+        "completion_tokens": 35,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 16803
+      },
+      {
+        "turn": 16,
+        "prompt_tokens": 5734,
+        "completion_tokens": 34,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 20000
+      }
+    ]
+  },
+  {
+    "order_id": "lp-dberror",
+    "menu": "espresso",
+    "model": "gemma-4-31b",
+    "input_tokens": 6569,
+    "output_tokens": 151,
+    "turns": 2,
+    "tool_calls": 1,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/core/db_errors.py"
+    ],
+    "answer": "The translation of database constraint violations into readable sentences is implemented in the `clean_db_error` function located in `backend/app/core/db_errors.py`. This function checks for specific Postgres error codes (such as `23505` for unique violations and `23503` for foreign key violations) and returns a user-friendly string instead of the raw exception.\n\nANSWER: The translation is implemented in the `clean_db_error` function within `backend/app/core/db_errors.py`.\nFILES: backend/app/core/db_errors.py",
+    "wall_clock_seconds": 51.91,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 1179,
+        "completion_tokens": 22,
+        "tool_names": [
+          "search_semantic"
+        ],
+        "prompt_characters": 662
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 5390,
+        "completion_tokens": 129,
+        "tool_names": [],
+        "prompt_characters": 14029
+      }
+    ]
+  },
+  {
+    "order_id": "lp-sms",
+    "menu": "filter",
+    "model": "gemma-4-31b",
+    "input_tokens": 16012,
+    "output_tokens": 356,
+    "turns": 6,
+    "tool_calls": 5,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/integrations/twilio_client.py"
+    ],
+    "answer": "An outbound text message is handed to the third-party provider (Twilio) in the `send_sms` method of the `TwilioClient` class, specifically via the call to `self.client.messages.create` (located in `backend/app/integrations/twilio_client.py`).\n\nIf the provider credentials (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, or `TWILIO_PHONE_NUMBER`) are not fully configured, the `TwilioClient` initializes `self.client` as `None` and logs a warning. When `send_sms` is subsequently called, it checks for the existence of `self.client`, logs an error stating that the client is not initialized, and returns `None` without attempting to send the message.\n\nANSWER: Outbound text messages are handed to Twilio via `self.client.messages.create` in `backend/app/integrations/twilio_client.py`. If credentials are not configured, the client is initialized as `None`, and `send_sms` logs an error and returns `None` without sending the message.\nFILES: backend/app/integrations/twilio_client.py",
+    "wall_clock_seconds": 115.27,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 304,
+        "completion_tokens": 22,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 663
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 1405,
+        "completion_tokens": 17,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 4552
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 2502,
+        "completion_tokens": 20,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 8136
+      },
+      {
+        "turn": 4,
+        "prompt_tokens": 3630,
+        "completion_tokens": 21,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 11677
+      },
+      {
+        "turn": 5,
+        "prompt_tokens": 3689,
+        "completion_tokens": 26,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 12036
+      },
+      {
+        "turn": 6,
+        "prompt_tokens": 4482,
+        "completion_tokens": 250,
+        "tool_names": [],
+        "prompt_characters": 14771
+      }
+    ]
+  },
+  {
+    "order_id": "lp-sms",
+    "menu": "espresso",
+    "model": "gemma-4-31b",
+    "input_tokens": 37795,
+    "output_tokens": 324,
+    "turns": 5,
+    "tool_calls": 4,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend\\app\\integrations\\twilio_client.py"
+    ],
+    "answer": "Outbound text messages are handed to the third-party provider (Twilio) in the `TwilioClient.send_sms` method located in `backend\\app\\integrations\\twilio_client.py`, which calls `self.client.messages.create`.\n\nWhen provider credentials (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, or `TWILIO_PHONE_NUMBER`) are not configured, the `TwilioClient.__init__` method logs a warning and sets `self.client` to `None`. Consequently, any subsequent calls to `send_sms` will log an error (\"Twilio client not initialized. Check environment variables.\") and return `None` without attempting to send the message.\n\nANSWER: Outbound text messages are handed to Twilio via the `TwilioClient.send_sms` method in `backend\\app\\integrations\\twilio_client.py`. If credentials are not configured, the client is initialized as `None`, and `send_sms` logs an error and returns `None` without sending the message.\nFILES: backend\\app\\integrations\\twilio_client.py",
+    "wall_clock_seconds": 477.72,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 1179,
+        "completion_tokens": 21,
+        "tool_names": [
+          "search_semantic"
+        ],
+        "prompt_characters": 663
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 4980,
+        "completion_tokens": 21,
+        "tool_names": [
+          "search_bm25"
+        ],
+        "prompt_characters": 14615
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 9137,
+        "completion_tokens": 21,
+        "tool_names": [
+          "search_regex"
+        ],
+        "prompt_characters": 28138
+      },
+      {
+        "turn": 4,
+        "prompt_tokens": 9203,
+        "completion_tokens": 23,
+        "tool_names": [
+          "search_bm25"
+        ],
+        "prompt_characters": 28542
+      },
+      {
+        "turn": 5,
+        "prompt_tokens": 13296,
+        "completion_tokens": 238,
+        "tool_names": [],
+        "prompt_characters": 42155
+      }
+    ]
+  },
+  {
+    "order_id": "lp-decision",
+    "menu": "filter",
+    "model": "gemma-4-31b",
+    "input_tokens": 7923,
+    "output_tokens": 242,
+    "turns": 4,
+    "tool_calls": 3,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/ai/decision_engine.py"
+    ],
+    "answer": "The branching decision is made in the `decide_next_action` function within `backend/app/ai/decision_engine.py`. This function calls `validate_complaint` to check if the current data is complete; if it is not, it returns an `\"ASK\"` action with the next missing field, and if it is complete, it returns a `\"RETURN_JSON\"` action with the finished complaint record.\n\nANSWER: The branching decision is made in the `decide_next_action` function in `backend/app/ai/decision_engine.py`, which uses the result of `validate_complaint` to decide whether to return an `\"ASK\"` action for a missing field or a `\"RETURN_JSON\"` action for the completed record.\nFILES: backend/app/ai/decision_engine.py",
+    "wall_clock_seconds": 60.34,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 310,
+        "completion_tokens": 21,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 701
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 1425,
+        "completion_tokens": 23,
+        "tool_names": [
+          "grep"
+        ],
+        "prompt_characters": 4518
+      },
+      {
+        "turn": 3,
+        "prompt_tokens": 2735,
+        "completion_tokens": 25,
+        "tool_names": [
+          "read_file"
+        ],
+        "prompt_characters": 9231
+      },
+      {
+        "turn": 4,
+        "prompt_tokens": 3453,
+        "completion_tokens": 173,
+        "tool_names": [],
+        "prompt_characters": 11716
+      }
+    ]
+  },
+  {
+    "order_id": "lp-decision",
+    "menu": "espresso",
+    "model": "gemma-4-31b",
+    "input_tokens": 6172,
+    "output_tokens": 231,
+    "turns": 2,
+    "tool_calls": 1,
+    "found_expected_file": true,
+    "cited_paths": [
+      "backend/app/ai/decision_engine.py",
+      "backend/app/ai/validator.py"
+    ],
+    "answer": "The branching decision to either ask the caller for more information or emit the finished complaint record is made in the `decide_next_action` function located in `backend/app/ai/decision_engine.py`.\n\nThis function calls `validate_complaint` (from `backend/app/ai/validator.py`) to check for missing required fields. If the complaint is incomplete, it returns an action of `\"ASK\"` along with the next missing field; otherwise, it returns `\"RETURN_JSON\"` with the completed complaint data.\n\nANSWER: The branching decision is made in the `decide_next_action` function within `backend/app/ai/decision_engine.py`, which uses the results of `validate_complaint` to determine whether to return an `\"ASK\"` action for missing fields or a `\"RETURN_JSON\"` action for a completed record.\nFILES: backend/app/ai/decision_engine.py, backend/app/ai/validator.py",
+    "wall_clock_seconds": 20.28,
+    "stopped_because": "answered",
+    "pulls": [
+      {
+        "turn": 1,
+        "prompt_tokens": 1185,
+        "completion_tokens": 25,
+        "tool_names": [
+          "search_semantic"
+        ],
+        "prompt_characters": 701
+      },
+      {
+        "turn": 2,
+        "prompt_tokens": 4987,
+        "completion_tokens": 206,
+        "tool_names": [],
+        "prompt_characters": 14380
+      }
+    ]
+  }
+]
