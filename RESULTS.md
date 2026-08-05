@@ -70,7 +70,7 @@ no answer produced). There CodeNib used **13.9%** of control tokens — against 
 1. **This is a different experiment.** The paper never changes tool sets; it changes prompt
    history with tools held fixed. Swapping tools adds a per-turn tool-schema tax — measured
    at **~875 tokens/turn** — that the paper's design cancels by construction. See
-   `../PAPER_ARMS.md`.
+   `PAPER_ARMS.md`.
 2. **The treatment arm ran with 2 of 3 views.** `symbol_graph` cannot be built from the
    published package (it needs external `scip-python` / `scip-typescript` binaries), so 4 of
    9 tools are schema overhead that can never return anything.
