@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 811" width="100%" role="img" aria-label="Input tokens per task as a percentage of the paired grep/read control, for three arms across eight tasks.">
+<text x="0.0" y="36.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="26" font-weight="600" fill="#ffffff" text-anchor="start">Input tokens as a share of the grep/read control</text>
+<text x="0.0" y="62.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="18" font-weight="400" fill="#c3c2b7" text-anchor="start">8 tasks, gemma-4-31b at temperature 0. Left of the line is cheaper than plain grep + read_file.</text>
+<rect x="0.0" y="85.0" width="14" height="14" rx="3" fill="#3987e5"/>
+<text x="22.0" y="96.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="18" font-weight="400" fill="#c3c2b7" text-anchor="start">codenib mcp (tool swap)</text>
+<rect x="284.3" y="85.0" width="14" height="14" rx="3" fill="#d95926"/>
+<text x="306.3" y="96.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="18" font-weight="400" fill="#c3c2b7" text-anchor="start">eager</text>
+<rect x="386.8" y="85.0" width="14" height="14" rx="3" fill="#199e70"/>
+<text x="408.8" y="96.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="18" font-weight="400" fill="#c3c2b7" text-anchor="start">eager + compact</text>
+<line x1="247.5" y1="138.0" x2="247.5" y2="753.0" stroke="#2c2c2a" stroke-width="1"/>
+<text x="247.5" y="128.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="17" font-weight="400" fill="#898781" text-anchor="middle">10%</text>
+<line x1="442.8" y1="138.0" x2="442.8" y2="753.0" stroke="#2c2c2a" stroke-width="1"/>
+<text x="442.8" y="128.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="17" font-weight="400" fill="#898781" text-anchor="middle">25%</text>
+<line x1="590.5" y1="138.0" x2="590.5" y2="753.0" stroke="#2c2c2a" stroke-width="1"/>
+<text x="590.5" y="128.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="17" font-weight="400" fill="#898781" text-anchor="middle">50%</text>
+<line x1="885.9" y1="138.0" x2="885.9" y2="753.0" stroke="#2c2c2a" stroke-width="1"/>
+<text x="885.9" y="128.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="17" font-weight="400" fill="#898781" text-anchor="middle">200%</text>
+<line x1="1033.6" y1="138.0" x2="1033.6" y2="753.0" stroke="#2c2c2a" stroke-width="1"/>
+<text x="1033.6" y="128.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="17" font-weight="400" fill="#898781" text-anchor="middle">400%</text>
+<line x1="738.2" y1="128.0" x2="738.2" y2="753.0" stroke="#6f6e69" stroke-width="2"/>
+<text x="738.2" y="128.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="17" font-weight="600" fill="#c3c2b7" text-anchor="middle">control = 100%</text>
+<text x="0.0" y="162.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="600" fill="#ffffff" text-anchor="start">Leadpipe_CRM  ·  249 source files</text>
+<text x="170.0" y="196.0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="19" font-weight="400" fill="#ffffff" text-anchor="end">lp-dberror</text>
+<text x="170.0" y="218.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="400" fill="#898781" text-anchor="end">47,276 tok</text>
+<path d="M738.2,176.0 H321.6 Q317.6,176.0 317.6,180.0 V187.0 Q317.6,191.0 321.6,191.0 H738.2 Z" fill="#3987e5"/>
+<text x="308.6" y="188.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="end">13.9%</text>
+<path d="M738.2,194.0 H343.3 Q339.3,194.0 339.3,198.0 V205.0 Q339.3,209.0 343.3,209.0 H738.2 Z" fill="#d95926"/>
+<text x="330.3" y="206.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="end">15.4%</text>
+<path d="M738.2,212.0 H282.6 Q278.6,212.0 278.6,216.0 V223.0 Q278.6,227.0 282.6,227.0 H738.2 Z" fill="#199e70"/>
+<text x="269.6" y="224.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="end">11.6%</text>
+<text x="170.0" y="262.0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="19" font-weight="400" fill="#ffffff" text-anchor="end">lp-phone</text>
+<text x="170.0" y="284.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="400" fill="#898781" text-anchor="end">8,337 tok</text>
+<path d="M738.2,242.0 H654.5 Q650.5,242.0 650.5,246.0 V253.0 Q650.5,257.0 654.5,257.0 H738.2 Z" fill="#3987e5"/>
+<text x="641.5" y="254.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="end">66.3%</text>
+<path d="M738.2,260.0 H762.3 Q766.3,260.0 766.3,264.0 V271.0 Q766.3,275.0 762.3,275.0 H738.2 Z" fill="#d95926"/>
+<text x="775.3" y="272.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="start">114.1%</text>
+<path d="M738.2,278.0 H582.5 Q578.5,278.0 578.5,282.0 V289.0 Q578.5,293.0 582.5,293.0 H738.2 Z" fill="#199e70"/>
+<text x="569.5" y="290.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="end">47.3%</text>
+<text x="170.0" y="328.0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="19" font-weight="400" fill="#ffffff" text-anchor="end">lp-sms</text>
+<text x="170.0" y="350.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="400" fill="#898781" text-anchor="end">16,012 tok</text>
+<path d="M738.2,308.0 H917.2 Q921.2,308.0 921.2,312.0 V319.0 Q921.2,323.0 917.2,323.0 H738.2 Z" fill="#3987e5"/>
+<text x="930.2" y="320.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="start">236.0%</text>
+<path d="M738.2,326.0 H588.8 Q584.8,326.0 584.8,330.0 V337.0 Q584.8,341.0 588.8,341.0 H738.2 Z" fill="#d95926"/>
+<text x="575.8" y="338.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="end">48.7%</text>
+<path d="M738.2,344.0 H584.9 Q580.9,344.0 580.9,348.0 V355.0 Q580.9,359.0 584.9,359.0 H738.2 Z" fill="#199e70"/>
+<text x="571.9" y="356.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="end">47.8%</text>
+<text x="170.0" y="394.0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="19" font-weight="400" fill="#ffffff" text-anchor="end">lp-decision</text>
+<text x="170.0" y="416.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="400" fill="#898781" text-anchor="end">7,923 tok</text>
+<path d="M738.2,374.0 H689.0 Q685.0,374.0 685.0,378.0 V385.0 Q685.0,389.0 689.0,389.0 H738.2 Z" fill="#3987e5"/>
+<text x="676.0" y="386.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="end">77.9%</text>
+<path d="M738.2,392.0 H643.5 Q639.5,392.0 639.5,396.0 V403.0 Q639.5,407.0 643.5,407.0 H738.2 Z" fill="#d95926"/>
+<text x="630.5" y="404.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="end">62.9%</text>
+<path d="M738.2,410.0 H643.5 Q639.5,410.0 639.5,414.0 V421.0 Q639.5,425.0 643.5,425.0 H738.2 Z" fill="#199e70"/>
+<text x="630.5" y="422.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="end">62.9%</text>
+<text x="170.0" y="460.0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="19" font-weight="400" fill="#ffffff" text-anchor="end">lp-city</text>
+<text x="170.0" y="482.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="400" fill="#898781" text-anchor="end">7,777 tok</text>
+<path d="M738.2,440.0 H708.0 Q704.0,440.0 704.0,444.0 V451.0 Q704.0,455.0 708.0,455.0 H738.2 Z" fill="#3987e5"/>
+<text x="695.0" y="452.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="end">85.2%</text>
+<path d="M738.2,458.0 H763.5 Q767.5,458.0 767.5,462.0 V469.0 Q767.5,473.0 763.5,473.0 H738.2 Z" fill="#d95926"/>
+<text x="776.5" y="470.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="start">114.7%</text>
+<path d="M738.2,476.0 H691.3 Q687.3,476.0 687.3,480.0 V487.0 Q687.3,491.0 691.3,491.0 H738.2 Z" fill="#199e70"/>
+<text x="678.3" y="488.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="end">78.7%</text>
+<text x="0.0" y="550.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="600" fill="#ffffff" text-anchor="start">SalesRabbit_automation  ·  33 source files</text>
+<text x="170.0" y="584.0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="19" font-weight="400" fill="#ffffff" text-anchor="end">sr-slot</text>
+<text x="170.0" y="606.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="400" fill="#898781" text-anchor="end">3,561 tok</text>
+<path d="M738.2,564.0 H811.0 Q815.0,564.0 815.0,568.0 V575.0 Q815.0,579.0 811.0,579.0 H738.2 Z" fill="#3987e5"/>
+<text x="824.0" y="576.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="start">143.4%</text>
+<path d="M738.2,582.0 H823.9 Q827.9,582.0 827.9,586.0 V593.0 Q827.9,597.0 823.9,597.0 H738.2 Z" fill="#d95926"/>
+<text x="836.9" y="594.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="start">152.3%</text>
+<path d="M738.2,600.0 H751.7 Q755.7,600.0 755.7,604.0 V611.0 Q755.7,615.0 751.7,615.0 H738.2 Z" fill="#199e70"/>
+<text x="764.7" y="612.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="start">108.6%</text>
+<text x="170.0" y="650.0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="19" font-weight="400" fill="#ffffff" text-anchor="end">sr-hmac</text>
+<text x="170.0" y="672.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="400" fill="#898781" text-anchor="end">3,531 tok</text>
+<path d="M738.2,630.0 H1034.9 Q1038.9,630.0 1038.9,634.0 V641.0 Q1038.9,645.0 1034.9,645.0 H738.2 Z" fill="#3987e5"/>
+<text x="1047.9" y="642.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="start">410.1%</text>
+<path d="M738.2,648.0 H830.4 Q834.4,648.0 834.4,652.0 V659.0 Q834.4,663.0 830.4,663.0 H738.2 Z" fill="#d95926"/>
+<text x="843.4" y="660.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="start">157.0%</text>
+<path d="M738.2,666.0 H804.5 Q808.5,666.0 808.5,670.0 V677.0 Q808.5,681.0 804.5,681.0 H738.2 Z" fill="#199e70"/>
+<text x="817.5" y="678.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="start">139.1%</text>
+<text x="170.0" y="716.0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="19" font-weight="400" fill="#ffffff" text-anchor="end">sr-loop</text>
+<text x="170.0" y="738.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="400" fill="#898781" text-anchor="end">3,736 tok</text>
+<path d="M738.2,696.0 H1035.8 Q1039.8,696.0 1039.8,700.0 V707.0 Q1039.8,711.0 1035.8,711.0 H738.2 Z" fill="#3987e5"/>
+<text x="1048.8" y="708.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="start">411.9%</text>
+<path d="M738.2,714.0 H1101.2 Q1105.2,714.0 1105.2,718.0 V725.0 Q1105.2,729.0 1101.2,729.0 H738.2 Z" fill="#d95926"/>
+<text x="1114.2" y="726.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="start">559.7%</text>
+<path d="M738.2,732.0 H805.5 Q809.5,732.0 809.5,736.0 V743.0 Q809.5,747.0 805.5,747.0 H738.2 Z" fill="#199e70"/>
+<text x="818.5" y="744.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400" fill="#c3c2b7" text-anchor="start">139.7%</text>
+<text x="724.2" y="783.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="17" font-weight="400" fill="#898781" text-anchor="end">cheaper</text>
+<text x="752.2" y="783.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="17" font-weight="400" fill="#898781" text-anchor="start">costlier</text>
+</svg>

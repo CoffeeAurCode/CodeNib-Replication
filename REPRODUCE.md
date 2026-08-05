@@ -5,7 +5,7 @@ operational companion to `BUILD_LOG.md`: the log says *what happened and why*, t
 *what to type and what you should see*.
 
 Paper: *CodeNib: A Multi-View Data System for Serving Repository Context to Coding Agents*,
-Yu et al., arXiv:2607.25431v1 (`CodeNib.pdf`, gitignored — fetch it yourself).
+Yu et al., arXiv:2607.25431v1 — committed here as `CodeNib.pdf`.
 
 House rules carried over from the log, because they change how you should read every number
 below:
