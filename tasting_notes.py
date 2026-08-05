@@ -21,12 +21,32 @@ ARM_LABEL = {
 CANONICAL = {"filter": "control", "espresso": "codenib"}
 
 
+def expand(patterns: list[str]) -> list[Path]:
+    """Expand shell-style globs ourselves.
+
+    PowerShell does not glob-expand arguments to native executables, so
+    `results_*\\receipts.json` arrives here as a literal string. Without this the
+    pattern silently matches nothing and we render an empty table.
+    """
+    found: list[Path] = []
+    for pattern in patterns:
+        normalized = pattern.replace("\\", "/")
+        if any(character in normalized for character in "*?["):
+            matches = sorted(Path().glob(normalized))
+            if not matches:
+                raise SystemExit(f"no receipts matched: {pattern}")
+        else:
+            matches = [Path(normalized)]
+        found.extend(matches)
+    return found
+
+
 def collect(paths: list[Path]) -> list[dict]:
     rows = []
     seen = set()
     for path in paths:
         if not path.is_file():
-            continue
+            raise SystemExit(f"receipts file not found: {path}")
         for row in json.loads(path.read_text(encoding="utf-8")):
             row["menu"] = CANONICAL.get(row["menu"], row["menu"])
             key = (row["order_id"], row["menu"])
@@ -38,6 +58,8 @@ def collect(paths: list[Path]) -> list[dict]:
 
 
 def render(rows: list[dict]) -> str:
+    if not rows:
+        raise SystemExit("no receipts collected: refusing to write an empty table")
     present = [a for a in ARM_ORDER if any(r["menu"] == a for r in rows)]
     paired: dict[str, dict[str, dict]] = {}
     for row in rows:
@@ -91,7 +113,7 @@ def main() -> None:
     parser.add_argument("receipts", nargs="+")
     parser.add_argument("--out", default="")
     arguments = parser.parse_args()
-    rows = collect([Path(p) for p in arguments.receipts])
+    rows = collect(expand(arguments.receipts))
     table = render(rows)
     print(table)
     if arguments.out:

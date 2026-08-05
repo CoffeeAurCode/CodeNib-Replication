@@ -100,11 +100,23 @@ every arm shares one tool set.
 
 ## Reproducing
 
+Full step-by-step version, with checkpoints and troubleshooting, is in
+[REPRODUCE.md](REPRODUCE.md). The short form:
+
 ```
-python bean_mill.py <repo> --batch-size 8 --threads 4 --max-seq-length 512
-python cafe.py --menus filter,espresso --model gemma-4-31b --api-key-file <key>
-python tasting_notes.py results_*/receipts.json --out RESULTS.md
+# index — the right batch size depends on the repo's chunk-size distribution
+python bean_mill.py <SalesRabbit> --batch-size 4 --threads 4
+python bean_mill.py <Leadpipe>    --batch-size 8 --threads 4 --max-seq-length 512
+
+# run part 1 (one results directory per repo)
+python cafe.py --menus control,codenib --model gemma-4-31b --api-key-file <key> --out results_<repo>
+
+# aggregate
+python tasting_notes.py results_*/receipts.json --out RESULTS_ALL_ARMS.md
 ```
+
+`tasting_notes.py` writes the generated summary table only. This file is written by
+hand; do not point `--out` at it.
 
 Indexing cost measured on CPU (no GPU): SalesRabbit 33 files → 212 s, 2.68 MB.
 Leadpipe 249 files → 1,927 s, 20.3 MB. Both ≈ 85 KB of index per source file; the dense
@@ -137,6 +149,15 @@ frozen candidates.
 
 `Receipt.compacted_at_turn` records when the rewrite fired, so the policy is auditable.
 
+**A caveat that flatters *these* arms, stated in the same breath as the one that flatters the
+tool-swap arm.** `candidate_tray.py` truncates each candidate block at **2,000 characters**
+before it is rendered into `C₁₀`. That cap binds on 5 of 10 blocks for `sr-loop`, 3 for
+`lp-decision`, 2 for `lp-city`, and 1 each for the remaining five tasks. It shrinks the
+injected prefix, so it lowers eager and compact token counts — the two arms that produce the
+headline below. The direction is safe for the conclusion (an uncapped `C₁₀` is re-charged
+every turn by eager and discarded once by compact, so lifting the cap should widen the gap in
+compact's favour, not close it), but it is measured under a cap the paper does not have.
+
 ## All four arms, 8 tasks, 32 runs
 
 Per-task, as a percentage of the paired grep/read control:
@@ -162,6 +183,24 @@ Per-task, as a percentage of the paired grep/read control:
 **Compact wins: 43.0% of control tokens — a 57% saving — with no correctness cost.**
 Applying the paper's own selection rule (fewest tokens among arms meeting the quality
 margin) selects **compact**, exactly as the paper selects Compact for Gemma.
+
+**Compact buys those tokens with round trips.** The mean-turns column hides the mechanism:
+compaction *increased* turn count on 4 of 8 tasks and reduced it on one.
+
+| task | eager turns | compact turns |
+|------|------------:|--------------:|
+| `lp-dberror` | 2 | **3** |
+| `lp-sms` | 3 | **4** |
+| `sr-hmac` | 2 | **3** |
+| `sr-slot` | 2 | **3** |
+| `sr-loop` | 4 | **2** |
+| `lp-phone`, `lp-city`, `lp-decision` | unchanged | unchanged |
+
+The rewrite discards `C₁₀`, so when the first read was not the right file the agent has to go
+looking again — `lp-dberror` and `sr-slot` each spend a fresh `grep` after the rewrite that
+eager never needed. This cuts against the wall-clock argument made for the tool-swap arm
+above: if fewer model invocations are a benefit there, more of them are a cost here. Compact
+is still the arm the selection rule picks, on tokens. It is not free on latency.
 
 ## Split by repository — the finding that matters
 
@@ -195,6 +234,20 @@ one-time rewrite:
 `sr-loop` is the extreme case: eager spent **20,912** tokens over 4 turns re-sending a
 3,578-token `C₁₀` on every turn; compact spent **5,221** — **25% of eager**.
 
+**The contrast is really over 7 tasks, not 8.** On `lp-decision` the agent answered directly
+from `C₁₀` at turn 1 with **zero tool calls**, so no read ever succeeded and the rewrite never
+fired (`compacted_at_turn = 0`). Compact degenerated to eager exactly as Eq. 4 specifies, and
+the two arms produced byte-identical results — 4,986 tokens, 1 turn, the 62.9% appearing twice
+in the per-task table above. It is correct behaviour, not a bug, but it contributes an
+identical pair to the 59.9% ratio rather than an independent observation.
+
+That run is also the one place the harness's own instruction was not honoured: the system
+prompt says *"do not emit FILES until you have actually inspected the code"*, and both arms
+cited `backend/app/ai/decision_engine.py` without inspecting anything. The candidates
+contained the answer, so **`found` on `lp-decision` measures retrieval quality, not agent
+behaviour.** Injected context makes that failure mode possible in a way the grep/read control
+structurally cannot reproduce.
+
 The paper reports Compact/Eager at **27.9% for Gemma 4-12B**; I measure **59.9%** on
 `gemma-4-31b`. Same direction and same selection, roughly half the magnitude. With 8 tasks
 against their 100 snapshots, agreement on sign and arm selection is all I would claim.
@@ -222,7 +275,8 @@ was going to work anyway.*
 
 ```
 python candidate_tray.py --codenib <exe> --codenib-home <dir> --out candidates.json
-python cafe.py --menus eager,compact --candidates candidates.json --model gemma-4-31b --api-key-file <key>
+python cafe.py --menus eager,compact --candidates candidates.json --model gemma-4-31b \
+    --api-key-file <key> --out results_paperarms
 python tasting_notes.py results_*/receipts.json --out RESULTS_ALL_ARMS.md
 ```
 

@@ -45,6 +45,11 @@ class PourRate:
                 and spent + expected_tokens < self.tokens_per_minute
             ):
                 return
+            if not self.history:
+                # One request larger than the whole per-minute budget. Waiting
+                # cannot help and there is no timestamp to wait on; send it and
+                # let the endpoint decide.
+                return
             oldest = min(t for t, _ in self.history)
             time.sleep(max(1.0, 61.0 - (now - oldest)))
 
@@ -353,7 +358,20 @@ def read_cited_paths(answer: str) -> list[str]:
     return paths
 
 
+def normalize_path(path: str) -> str:
+    return path.replace("\\", "/").lstrip("./").lower()
+
+
+def is_path_suffix(longer: str, shorter: str) -> bool:
+    """True when `shorter` is `longer` or a whole trailing path segment of it.
+
+    Anchored at a separator so that a bare filename still counts while an
+    accidental substring does not: `policy.py` must not match `y.py`.
+    """
+    return longer == shorter or longer.endswith("/" + shorter)
+
+
 def matches_expected(cited: str, expected: str) -> bool:
-    left = cited.replace("\\", "/").lstrip("./").lower()
-    right = expected.replace("\\", "/").lstrip("./").lower()
-    return left.endswith(right) or right.endswith(left)
+    left = normalize_path(cited)
+    right = normalize_path(expected)
+    return is_path_suffix(left, right) or is_path_suffix(right, left)

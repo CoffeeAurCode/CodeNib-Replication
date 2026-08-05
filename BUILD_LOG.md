@@ -1233,3 +1233,229 @@ measurements to back it up, and it would have been a materially misleading resul
 correct claim is narrower and more interesting: *the delivery policy matters more than the
 tools, and both matter far less than whether grep was going to work anyway.*
 
+---
+
+## Session 3 — 2026-08-05 — auditing my own harness
+
+No new runs. This session pointed the same scepticism I applied to the paper at my own
+repository: re-derive every published number from the receipts, then hunt for the places
+where the *writeup* is doing work the *data* does not support. Rule 1 of this log says
+measure, never estimate. Rule 2 says a contradicting result is the interesting one. Neither
+rule says the thing being audited cannot be me.
+
+### 32. Re-deriving every published number from the receipts
+
+I recomputed the results tables from `results_*/receipts.json` with a script that shares no
+code with `tasting_notes.py`, so a bug in the aggregator could not hide itself.
+
+| claim | published | recomputed |
+|---|---|---|
+| compact aggregate | 43.0% | 43.0% (42,172 / 98,153) |
+| compact median | 70.8% | 70.8% |
+| eager aggregate | 71.7% | 71.7% |
+| tool-swap aggregate | 99.5% | 99.5% |
+| Leadpipe compact | 32.3% | 32.3% |
+| SalesRabbit compact | 129.3% | 129.3% |
+| compact / eager | 59.9% | 59.93% |
+| found | 7/8 → 8/8, Leadpipe 4/5 → 5/5 | confirmed |
+
+All 32 runs are present with per-turn `prompt_tokens` and full transcripts. Nothing is
+estimated and nothing is unbacked.
+
+One number came out better than I had any right to expect. The ~875-token schema tax was
+reported as an approximation; the first-turn delta between the two arms is **exactly 875
+tokens on all eight tasks**, because the tool schemas are fixed and the system prompt is
+shared. It should have been reported as an exact constant, not a "~".
+
+### 33. A truncation I disclosed for one arm and not for the other
+
+`RESULTS.md` explicitly flags the 12,000-character cap on MCP observations and calls it
+"a caveat that flatters the treatment arm". Good. But `candidate_tray.py` has
+`MAX_BLOCK_CHARACTERS = 2000`, and I never wrote that down anywhere.
+
+It bites more than I assumed:
+
+| task | blocks at the 2,000-char cap |
+|------|-----------------------------:|
+| `sr-loop` | **5 / 10** |
+| `lp-decision` | 3 / 10 |
+| `lp-city` | 2 / 10 |
+| the other five | 1 / 10 each |
+
+This shrinks `C₁₀`, which lowers the token counts of **eager and compact** — the two arms
+that produce my headline. Same class of caveat as the 12k cap, disclosed for the arm it hurt
+and silent for the arms it helped. That is exactly the asymmetry I would have called out in
+someone else's paper, and the direction of the omission is not flattering: I disclosed the
+caveat that made my negative result look worse and forgot the one that made my positive
+result look better.
+
+It does not change the sign of anything — `sr-loop` compact is 139.7% of control with five
+blocks truncated, so an uncapped `C₁₀` would make eager look *worse*, not compact better —
+but "it happens to point the safe way" is not a substitute for saying it.
+
+### 34. Compaction bought its tokens by spending turns
+
+I reported mean turns 2.4 (eager) → 2.6 (compact) and left it there. The per-task numbers say
+something more specific:
+
+| task | eager turns | compact turns |
+|------|------------:|--------------:|
+| `lp-dberror` | 2 | **3** |
+| `lp-sms` | 3 | **4** |
+| `sr-hmac` | 2 | **3** |
+| `sr-slot` | 2 | **3** |
+| `sr-loop` | 4 | **2** |
+| `lp-phone`, `lp-city`, `lp-decision` | unchanged | unchanged |
+
+**Compaction increased turn count in 4 of 8 tasks and reduced it in one.** The mechanism is
+obvious in hindsight: the rewrite discards `C₁₀`, so when the first read was not the right
+file, the agent has to go looking again. `lp-dberror` and `sr-slot` both spend a fresh `grep`
+after the rewrite that eager never needed.
+
+This matters because elsewhere in the writeup I argue that halving model invocations halves
+wall-clock time under a rate-limited endpoint, and treat the turn reduction as a real part of
+the product. If turns are a benefit when the tool-swap arm delivers them, they are a cost when
+compaction takes them away. Compact is still the right selection on tokens — but it is buying
+those tokens with round trips, and I did not say so.
+
+### 35. Two latent bugs in the harness that never fired
+
+Neither affected a single published number. Both were waiting.
+
+**`matches_expected` was a bidirectional substring test.** `left.endswith(right) or
+right.endswith(left)`, unanchored — so `policy.py` matched an expected `y.py`. Every one of
+the 32 runs cited exact repo-relative paths, so the correctness column is sound, but the
+metric would silently inflate on a repository with less tidy filenames. Now anchored at a path
+separator: a bare basename still counts, an accidental substring does not. Re-scoring all 32
+runs through the new matcher produces **0 flips**.
+
+**`PourRate.wait_for_room` could raise `ValueError` mid-run.** With an empty history and a
+request larger than the whole per-minute token budget, the early-return guard fails and
+`min()` is called on an empty sequence. `lp-dberror` control was building 14k-token prompts; a
+cold rate window plus a 30k-token prompt would have killed the run at the worst possible
+moment, on the one task that produces the paper's headline regime. Now it returns and lets the
+endpoint decide.
+
+### 36. The reproduce commands had rotted, and one failed silently
+
+Worse than a wrong number, because it is the part a reader actually executes.
+
+`tasting_notes.py results_*\receipts.json` — the aggregation step in `REPRODUCE.md` — **writes
+an empty table and exits 0** under PowerShell. PowerShell does not glob-expand arguments to
+native executables, so the pattern arrives as a literal string, `is_file()` returns False, and
+`collect()` had a bare `continue`. I verified this by running it. Anyone following the doc end
+to end gets an empty `RESULTS_ALL_ARMS.md` and no indication that anything went wrong. This is
+the worst defect found this session: a reproduction guide whose final step fails quietly is
+worse than one that fails loudly.
+
+`RESULTS.md`'s two "Reproducing" blocks had drifted from `REPRODUCE.md`, which stayed correct:
+
+- `cafe.py --menus filter,espresso` — hard fail. The arm names were renamed to
+  `control`/`codenib` and this copy was never updated.
+- `tasting_notes.py ... --out RESULTS.md` — would overwrite this hand-written analysis with a
+  19-line generated table.
+- One `bean_mill.py --batch-size 8` line standing in for two different per-repo commands,
+  twelve lines above prose quoting the 212 s SalesRabbit figure that came from
+  `--batch-size 4`. §12 is the whole story of why that distinction matters, and I collapsed it
+  anyway.
+
+### 37. What changed, and what did not
+
+Fixed, in three files:
+
+| file | change |
+|---|---|
+| `tasting_notes.py` | expands globs itself; missing receipts file and no-match glob both exit 1; refuses to render an empty table |
+| `brew_kit.py` | `matches_expected` anchored at a path separator; `PourRate` empty-history guard |
+| `RESULTS.md` | both reproduce blocks corrected against `REPRODUCE.md`; per-repo batch sizes restored; no longer aims `--out` at itself |
+
+**No receipts, transcripts, or reported numbers were touched.** Regenerating
+`RESULTS_ALL_ARMS.md` from the committed receipts with the fixed aggregator reproduces the
+committed file exactly, which is the check that the aggregator changes were inert.
+
+Still outstanding, all of them prose rather than code:
+
+1. The 2,000-char candidate cap needs disclosing in `RESULTS.md` next to the 12k cap.
+2. `RESULTS.md` should say compaction never fired on `lp-decision`, so compact/eager 59.9% is
+   effectively over seven tasks. (§27 records this; the results doc does not.)
+3. `RESULTS.md` should note that eager and compact answered `lp-decision` with zero tool
+   calls, straight out of `C₁₀` — that run's "found" measures retrieval, not agent behaviour,
+   and it violates the system prompt's "do not emit FILES until you have inspected the code".
+4. The turn-count finding in §34.
+
+Two claims I could not verify and should soften rather than repair:
+
+- **"Both arms see an identical file universe."** The grep/read universe is an 11-suffix
+  allowlist in `repo_walk.py`; CodeNib's indexer has its own inclusion rules and I never
+  compared the two sets. There is also a small asymmetry inside the control arm: `read_file`
+  will open any file, `grep` only searches the allowlist.
+- **"Re-runs reproduced token counts exactly."** True, and I stand by it, but it rests on one
+  task — `sr-hmac`, both arms (§17). The plural implies more repetition than I did, and no
+  repeat data is committed. One repeat across 32 cells is not "these are not noisy single
+  samples"; it is one non-noisy pair.
+
+### 38. What I take from auditing my own work
+
+The numbers held up completely, which was the outcome I expected and the least interesting
+part. Everything worth recording was in the gap between the receipts and the prose: a
+truncation constant disclosed for the arm it hurt and not the arm it helped, a turn-count cost
+I reported as a mean and never read, and a reproduction step that fails without saying so.
+
+None of those are dishonesty and none of them move a result. They are all the same failure
+mode — **the writeup drifting from the data in the direction of the story I wanted to tell** —
+and I only found them by recomputing from raw receipts rather than re-reading my own tables.
+Which is the same lesson as §12, where I trusted a conclusion measured on a single repository:
+the check has to come from outside the thing being checked.
+
+Keeping the receipts and full transcripts in the repo is what made this session possible at
+all. If I had committed only the summary tables, every one of these would have been
+undiscoverable, including by me.
+
+### 39. Closing the four disclosures
+
+§37 left four items outstanding on the grounds that they were prose rather than code. Prose
+is where every problem this session actually lived, so leaving them open would have been the
+wrong place to stop. All four are now in `RESULTS.md`.
+
+**1. The 2,000-char candidate cap**, added directly under the `C₁₀` definition in Part 2 —
+deliberately *before* the results table rather than in a caveats section at the end, and
+phrased as "a caveat that flatters *these* arms, stated in the same breath as the one that
+flatters the tool-swap arm", so the asymmetry §33 identified is visible rather than merely
+corrected. It includes the per-task binding counts and states the expected direction: an
+uncapped `C₁₀` is re-charged every turn by eager and discarded once by compact, so lifting
+the cap should *widen* compact's margin, not close it. That is a prediction, not a
+measurement, and it is labelled as one.
+
+**2 and 3. `lp-decision`**, added to "Retention, isolated" where the 59.9% ratio is claimed.
+The compact/eager contrast is over seven effective tasks: on `lp-decision` the rewrite never
+fired, the arms produced byte-identical receipts, and the 62.9% appears twice in the per-task
+table as an identical pair rather than an independent observation. §27 had recorded this;
+the results document had not, and the results document is what a reader quotes.
+
+The second half is the part I nearly left out. Both arms cited `decision_engine.py` with zero
+tool calls, so `found` on that task measures retrieval, not agent behaviour — and it means
+the system prompt's "do not emit FILES until you have actually inspected the code" was
+violated on 2 of 32 runs. Injected context makes that failure mode reachable in a way the
+grep/read control structurally cannot reproduce, which is a mild point *against* candidate
+injection sitting inside the section arguing for it. That is the right place for it.
+
+**4. The turn-count cost**, added immediately after the "compact wins" claim rather than
+somewhere safely downstream of it. The per-task table shows compaction raising turns on 4 of
+8 tasks and lowering it on one, with the mechanism (discarding `C₁₀` forces a re-search when
+the first read misses) and the explicit concession that this cuts against the wall-clock
+argument I made for the tool-swap arm in Part 1. Compact remains the selected arm on tokens.
+It is not free on latency, and the writeup now says so where the win is claimed.
+
+**What did not change:** no receipt, no transcript, no measured number. Every addition is
+either a fact already sitting in the committed data or a labelled prediction.
+
+Two items from §37 remain deliberately open, because they need measurement rather than
+wording: verifying that CodeNib's indexer and `repo_walk.py`'s 11-suffix allowlist really do
+see the same file universe, and repeating more than one task before the plural in "re-runs
+reproduced token counts exactly" is earned.
+
+The pattern across §33–§34 and this section is worth naming once more, because it is the
+transferable lesson: **none of these were wrong numbers.** They were true statements placed
+where they did the least damage to the story — a cap disclosed for the arm it hurt, a cost
+reported as a mean, a degenerate run recorded in the build log but not the results. Auditing
+for wrong numbers would have found nothing. The numbers were never the problem.
